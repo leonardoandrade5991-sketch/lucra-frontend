@@ -280,4 +280,452 @@ let light=false;try{light=localStorage.getItem('lucra_theme')==='light'}catch(e)
 const demoRevenue=231.9;const goalEditor=document.getElementById('goalEditor');const goalInput=document.getElementById('goalInput');let goalValue=0;try{goalValue=Math.max(0,Number(localStorage.getItem('lucra_goal')||0))||0}catch(e){}
 function updateGoal(){const valid=goalValue>0;const pct=valid?demoRevenue/goalValue*100:0;document.getElementById('goalAmount').textContent=valid?money(goalValue):'Defina sua meta';document.getElementById('goalPercent').textContent=valid?pct.toFixed(1).replace('.',',')+'%':'—';document.getElementById('goalProgress').style.width=Math.min(100,Math.max(0,pct))+'%';document.getElementById('goalEarned').textContent='Faturado (demo): '+money(demoRevenue);document.getElementById('goalRemaining').textContent=valid?'Faltam '+money(Math.max(0,goalValue-demoRevenue)):'Meta não configurada'}
 document.getElementById('goalEditBtn').addEventListener('click',()=>{goalEditor.classList.toggle('hidden');goalInput.value=goalValue||''});document.getElementById('goalSave').addEventListener('click',()=>{const value=Number(goalInput.value);if(!Number.isFinite(value)||value<=0){alert('Informe uma meta maior que zero.');return}goalValue=value;try{localStorage.setItem('lucra_goal',String(value))}catch(e){}goalEditor.classList.add('hidden');updateGoal()});updateGoal();
-</script></body></html>
+
+</script>
+
+<style>
+.cost-warning {
+    color: #ff7777;
+    font-size: 11px;
+    margin-top: 6px;
+    line-height: 1.5;
+}
+
+html.light .cost-warning {
+    color: #b42318;
+}
+
+.catalog-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 9px;
+}
+
+.catalog-variants {
+    margin-top: 9px;
+    font-size: 12px;
+    color: #94a0ac;
+}
+
+.catalog-variants summary {
+    cursor: pointer;
+}
+
+.catalog-variant {
+    padding: 9px 0;
+    border-bottom: 1px solid #30353a;
+    line-height: 1.6;
+}
+
+.catalog-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.catalog-tools input {
+    flex: 1;
+    min-width: 150px;
+}
+
+.catalog-status {
+    font-size: 12px;
+    color: #94a0ac;
+    margin: 12px 0;
+}
+</style>
+
+<script>
+// LUCRA - Produtos reais da Nuvemshop
+
+(function () {
+    const section = document.getElementById('products');
+    const list = document.getElementById('allProducts');
+    const sort = document.getElementById('productSort');
+    const costTotal = document.getElementById('stockCostTotal');
+    const salesTotal = document.getElementById('stockSalesTotal');
+
+    let catalog = [];
+    let summary = null;
+    let requestId = 0;
+    let loading = false;
+    let status = 'Aguardando sincronização.';
+    let activeUser = null;
+
+    sort.innerHTML = `
+        <option value="name">Ordem alfabética</option>
+        <option value="stock-desc">Maior estoque</option>
+        <option value="stock-asc">Menor estoque</option>
+        <option value="missing-cost">Sem custo cadastrado</option>
+    `;
+
+    const notice = section.querySelector('.demo-notice');
+    if (notice) notice.remove();
+
+    const tools = document.createElement('div');
+    tools.className = 'catalog-tools';
+
+    tools.innerHTML = `
+        <input
+            id="catalogSearch"
+            class="select"
+            placeholder="Buscar produto..."
+            autocomplete="off"
+        >
+        <button
+            id="catalogRefresh"
+            class="action"
+            type="button"
+        >Atualizar</button>
+    `;
+
+    list.before(tools);
+
+    const statusElement = document.createElement('p');
+    statusElement.className = 'catalog-status';
+    statusElement.setAttribute('role', 'status');
+    list.before(statusElement);
+
+    const costHint = costTotal.parentElement.querySelector('.hint');
+    const salesHint = salesTotal.parentElement.querySelector('.hint');
+
+    function formatMoney(value) {
+        return value === null || value === undefined
+            ? 'Não informado'
+            : money(value);
+    }
+
+    function safeImage(value) {
+        try {
+            const url = new URL(value);
+            return url.protocol === 'https:'
+                ? escapeHTML(url.href)
+                : '';
+        } catch {
+            return '';
+        }
+    }
+
+    function variantMarkup(v) {
+        const name = Array.isArray(v.variacoes)
+            ? v.variacoes.join(' / ')
+            : '';
+
+        const stock = v.estoque_ilimitado
+            ? 'Ilimitado'
+            : v.estoque ?? 'Não informado';
+
+        return `
+            <div class="catalog-variant">
+                <strong>${escapeHTML(name || 'Padrão')}</strong>
+                <div>Estoque: ${escapeHTML(stock)}</div>
+                <div>Preço: ${formatMoney(v.preco_vigente)}</div>
+                <div>Custo: ${formatMoney(v.custo)}</div>
+                ${!v.custo_cadastrado
+                    ? '<div class="cost-warning">Custo não cadastrado</div>'
+                    : ''}
+            </div>
+        `;
+    }
+
+    function catalogMarkup(p) {
+        const variants = Array.isArray(p.variantes)
+            ? p.variantes
+            : [];
+
+        const prices = variants
+            .map(v => v.preco_vigente)
+            .filter(v => v !== null && v !== undefined)
+            .map(Number);
+
+        const costs = variants
+            .map(v => v.custo)
+            .filter(v => v !== null && v !== undefined)
+            .map(Number);
+
+        function range(values) {
+            if (!values.length) return 'Não informado';
+
+            const min = Math.min(...values);
+            const max = Math.max(...values);
+
+            return min === max
+                ? money(min)
+                : money(min) + ' a ' + money(max);
+        }
+
+        const image = safeImage(p.imagem);
+
+        const stock = p.estoque_ilimitado
+            ? 'Possui estoque ilimitado'
+            : p.estoque_desconhecido
+                ? p.estoque_total + ' un. (parcial)'
+                : p.estoque_total + ' un.';
+
+        return `
+            <div class="product">
+                <div class="photo">
+                    ${image
+                        ? `<img class="catalog-photo"
+                            src="${image}"
+                            loading="lazy"
+                            referrerpolicy="no-referrer"
+                            alt="">`
+                        : '👕'}
+                </div>
+
+                <div class="pinfo">
+                    <div class="pname">
+                        ${escapeHTML(p.nome || 'Produto')}
+                    </div>
+
+                    <div class="stock-detail">
+                        Preço: ${range(prices)}
+                    </div>
+
+                    <div class="stock-detail">
+                        Custo: ${range(costs)}
+                    </div>
+
+                    <div class="stock-detail">
+                        Estoque: <span class="stock-badge">
+                            ${escapeHTML(stock)}
+                        </span>
+                    </div>
+
+                    ${p.sem_custo
+                        ? '<div class="cost-warning">Produto com custo não cadastrado em uma ou mais variações.</div>'
+                        : ''}
+
+                    ${p.publicado === false
+                        ? '<div class="stock-detail">Produto não publicado</div>'
+                        : ''}
+
+                    <details class="catalog-variants">
+                        <summary>
+                            Ver variações (${variants.length})
+                        </summary>
+                        ${variants.map(variantMarkup).join('')}
+                    </details>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderCatalog() {
+        statusElement.textContent = status;
+
+        costTotal.textContent = summary
+            ? money(summary.valor_estoque)
+            : '—';
+
+        salesTotal.textContent = summary
+            ? money(summary.potencial_vendas)
+            : '—';
+
+        const warnings = [];
+
+        if (summary?.produtos_sem_custo) {
+            warnings.push(
+                summary.produtos_sem_custo +
+                ' produto(s) sem custo cadastrado.'
+            );
+        }
+
+        if (summary?.produtos_estoque_ilimitado) {
+            warnings.push('Há produtos com estoque ilimitado.');
+        }
+
+        if (summary?.produtos_estoque_desconhecido) {
+            warnings.push('Há estoques não informados.');
+        }
+
+        costHint.textContent = warnings.length
+            ? warnings.join(' ') + ' Valor parcial.'
+            : 'Custo das unidades disponíveis';
+
+        costHint.classList.toggle(
+            'cost-warning',
+            warnings.length > 0
+        );
+
+        salesHint.textContent = summary?.potencial_vendas_parcial
+            ? 'Valor parcial: estoque ou preço não informado, ou estoque ilimitado.'
+            : 'Receita bruta potencial do estoque';
+
+        salesHint.classList.toggle(
+            'cost-warning',
+            !!summary?.potencial_vendas_parcial
+        );
+
+        const search = document
+            .getElementById('catalogSearch')
+            .value.trim().toLocaleLowerCase('pt-BR');
+
+        let items = catalog.filter(p =>
+            String(p.nome || '')
+                .toLocaleLowerCase('pt-BR')
+                .includes(search)
+        );
+
+        if (sort.value === 'missing-cost') {
+            items = items.filter(p => p.sem_custo);
+        }
+
+        if (sort.value === 'stock-desc') {
+            items.sort((a, b) =>
+                b.estoque_total - a.estoque_total
+            );
+        } else if (sort.value === 'stock-asc') {
+            items.sort((a, b) =>
+                a.estoque_total - b.estoque_total
+            );
+        } else {
+            items.sort((a, b) =>
+                String(a.nome).localeCompare(
+                    String(b.nome), 'pt-BR'
+                )
+            );
+        }
+
+        list.innerHTML = items.length
+            ? items.map(catalogMarkup).join('')
+            : `<p class="product-empty">${
+                loading
+                    ? 'Carregando produtos...'
+                    : summary
+                        ? 'Nenhum produto encontrado.'
+                        : escapeHTML(status)
+            }</p>`;
+    }
+
+    function clearCatalog() {
+        requestId++;
+        catalog = [];
+        summary = null;
+        loading = false;
+        status = 'Aguardando sincronização.';
+        renderCatalog();
+    }
+
+    async function loadCatalog() {
+        if (!lucraAuth) return;
+
+        const currentRequest = ++requestId;
+
+        loading = true;
+        catalog = [];
+        summary = null;
+        status = 'Consultando produtos da Nuvemshop...';
+        renderCatalog();
+
+        try {
+            const { data, error } =
+                await lucraAuth.auth.getSession();
+
+            if (currentRequest !== requestId) return;
+
+            if (error || !data?.session?.access_token) {
+                throw new Error('Faça login novamente.');
+            }
+
+            const response = await fetch(
+                `${LUCRA_API}/me/produtos`,
+                {
+                    headers: {
+                        Authorization:
+                            `Bearer ${data.session.access_token}`,
+                        Accept: 'application/json'
+                    },
+                    cache: 'no-store'
+                }
+            );
+
+            const payload = await response.json();
+
+            if (currentRequest !== requestId) return;
+
+            if (!response.ok) {
+                throw new Error(
+                    typeof payload.detail === 'string'
+                        ? payload.detail
+                        : `Erro HTTP ${response.status}`
+                );
+            }
+
+            if (!Array.isArray(payload.produtos)) {
+                throw new Error('Resposta inesperada da API.');
+            }
+
+            summary = payload;
+            catalog = payload.produtos;
+
+            status =
+                catalog.length + ' produto(s) sincronizado(s)' +
+                ' · ' + payload.unidades_em_estoque +
+                ' unidades contabilizadas em estoque.';
+
+        } catch (err) {
+            if (currentRequest !== requestId) return;
+
+            status = 'Falha na sincronização: ' +
+                (err.message || 'Erro de conexão.');
+
+        } finally {
+            if (currentRequest === requestId) {
+                loading = false;
+                renderCatalog();
+            }
+        }
+    }
+
+    // Substitui a renderização demonstrativa
+    renderProducts = renderCatalog;
+    renderStockTotals = renderCatalog;
+
+    sort.addEventListener('change', renderCatalog);
+
+    document.getElementById('catalogSearch')
+        .addEventListener('input', renderCatalog);
+
+    document.getElementById('catalogRefresh')
+        .addEventListener('click', loadCatalog);
+
+    document.querySelectorAll('[data-page="products"]')
+        .forEach(button =>
+            button.addEventListener('click', loadCatalog)
+        );
+
+    document.getElementById('viewAllProducts')
+        .addEventListener('click', () => {
+            sort.value = 'name';
+            loadCatalog();
+        });
+
+    if (lucraAuth) {
+        lucraAuth.auth.onAuthStateChange((event, session) => {
+            const user = session?.user?.id || null;
+
+            if (user !== activeUser || event === 'SIGNED_OUT') {
+                activeUser = user;
+                clearCatalog();
+            }
+        });
+    }
+
+    document.querySelector('#settings .card:nth-child(2) .note')
+        .textContent =
+        'Pedidos e produtos consultam a API autenticada. ' +
+        'Visão geral e financeiro ainda possuem dados demonstrativos.';
+
+    document.querySelector('#settings .card:last-child .note')
+        .textContent =
+        'LUCRA • Pedidos e catálogo integrados à Nuvemshop.';
+
+    renderCatalog();
+})();
+</script>
+</body>
+</html>
