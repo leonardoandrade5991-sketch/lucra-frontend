@@ -728,4 +728,615 @@ html.light .cost-warning {
 })();
 </script>
 </body>
+
+<script>
+// LUCRA - Dashboard com dados reais
+
+(function () {
+    const el = id => document.getElementById(id);
+    const overview = el('overview');
+    const period = el('period');
+
+    let dashboard = null;
+    let dashboardRequest = 0;
+    let dashboardUser = null;
+    let dashboardStatus = 'Aguardando sincronização.';
+
+    period.innerHTML = `
+        <option value="mes_atual">Este mês</option>
+        <option value="mes_passado">Mês passado</option>
+        <option value="7_dias">Últimos 7 dias</option>
+        <option value="30_dias">Últimos 30 dias</option>
+        <option value="todos">Todo o período</option>
+    `;
+
+    const status = document.createElement('p');
+    status.className = 'note';
+    status.setAttribute('role', 'status');
+
+    overview.prepend(status);
+
+    const refresh = document.createElement('button');
+    refresh.type = 'button';
+    refresh.className = 'action';
+    refresh.textContent = 'Atualizar';
+    period.after(refresh);
+
+    function metric(id, value, hint) {
+        el(id).textContent = value;
+
+        const description =
+            el(id).parentElement.querySelector('.hint');
+
+        if (description) {
+            description.textContent = hint;
+        }
+    }
+
+    function goalStorageKey() {
+        if (!dashboardUser || !dashboard) return null;
+
+        return 'lucra_goal_v2:' +
+            dashboardUser + ':' +
+            dashboard.loja + ':' +
+            dashboard.mes_atual;
+    }
+
+    function readGoal() {
+        const key = goalStorageKey();
+
+        if (!key) return 0;
+
+        try {
+            return Math.max(
+                0,
+                Number(localStorage.getItem(key)) || 0
+            );
+        } catch {
+            return 0;
+        }
+    }
+
+    function renderRealGoal() {
+        const goal = readGoal();
+        const earned = dashboard
+            ? Number(dashboard.faturamento_mes_atual)
+            : null;
+
+        const percent = goal > 0 && earned !== null
+            ? earned / goal * 100
+            : null;
+
+        el('goalAmount').textContent = goal > 0
+            ? money(goal)
+            : 'Defina sua meta';
+
+        el('goalPercent').textContent = percent !== null
+            ? percent.toFixed(1).replace('.', ',') + '%'
+            : '—';
+
+        el('goalProgress').style.width =
+            Math.min(100, Math.max(0, percent || 0)) + '%';
+
+        el('goalEarned').textContent =
+            'Faturado: ' +
+            (earned !== null ? money(earned) : '—');
+
+        el('goalRemaining').textContent =
+            earned === null
+                ? 'Aguardando dados'
+                : goal <= 0
+                    ? 'Meta não configurada'
+                    : earned >= goal
+                        ? 'Meta atingida!'
+                        : 'Faltam ' + money(goal - earned);
+
+        overview.querySelector('.goal-card .note')
+            .textContent =
+                'Meta do mês atual, independente do filtro de período. Salva neste navegador.';
+
+        el('goalEditBtn').disabled = !dashboard;
+    }
+
+    // Remove os eventos antigos da meta demonstrativa.
+
+    ['goalEditBtn', 'goalSave'].forEach(id => {
+        const old = el(id);
+        old.replaceWith(old.cloneNode(true));
+    });
+
+    el('goalEditBtn').addEventListener('click', () => {
+        if (!dashboard) return;
+
+        el('goalEditor').classList.toggle('hidden');
+        el('goalInput').value = readGoal() || '';
+    });
+
+    el('goalSave').addEventListener('click', () => {
+        const value = Number(el('goalInput').value);
+        const key = goalStorageKey();
+
+        if (!key) return;
+
+        if (!Number.isFinite(value) || value <= 0) {
+            alert('Informe uma meta maior que zero.');
+            return;
+        }
+
+        try {
+            localStorage.setItem(key, String(value));
+        } catch {
+            alert('Não foi possível salvar a meta.');
+            return;
+        }
+
+        el('goalEditor').classList.add('hidden');
+        renderRealGoal();
+    });
+
+    function chartData() {
+        const rows = dashboard?.vendas_diarias || [];
+
+        if (rows.length <= 31) return rows;
+
+        // Agrupa períodos longos para facilitar a leitura.
+
+        const size = Math.ceil(rows.length / 30);
+        const groups = [];
+
+        for (let i = 0; i < rows.length; i += size) {
+            const group = rows.slice(i, i + size);
+
+            groups.push({
+                data: group[0].data,
+                data_fim: group[group.length - 1].data,
+                faturamento: group.reduce(
+                    (sum, d) =>
+                        sum + Number(d.faturamento || 0),
+                    0
+                ),
+                pedidos: group.reduce(
+                    (sum, d) =>
+                        sum + Number(d.pedidos || 0),
+                    0
+                )
+            });
+        }
+
+        return groups;
+    }
+
+    function dateLabel(date) {
+        const parts = String(date).split('-');
+        return parts[2] + '/' + parts[1];
+    }
+
+    function groupLabel(row) {
+        return dateLabel(row.data) +
+            (row.data_fim && row.data_fim !== row.data
+                ? ' a ' + dateLabel(row.data_fim)
+                : '');
+    }
+
+    function renderCharts() {
+        const rows = chartData();
+        const svg = overview.querySelector('.chart');
+        const revenueCard = svg.closest('.card');
+        const ordersCard = el('bars').closest('.card');
+
+        revenueCard.querySelector('.sub').textContent =
+            'Faturamento dos pedidos pagos';
+
+        ordersCard.querySelector('.sub').textContent =
+            'Quantidade de pedidos pagos';
+
+        svg.setAttribute(
+            'aria-label',
+            'Evolução do faturamento real'
+        );
+
+        if (!rows.length) {
+            svg.innerHTML = `
+                <text class="axis"
+                    x="300" y="110"
+                    text-anchor="middle">
+                    Sem dados disponíveis
+                </text>
+            `;
+
+            el('bars').innerHTML =
+                '<p class="note">Sem dados disponíveis.</p>';
+
+            return;
+        }
+
+        const max = Math.max(
+            1,
+            ...rows.map(d => Number(d.faturamento))
+        );
+
+        const points = rows.map((d, i) => {
+            const x = rows.length === 1
+                ? 320
+                : 65 + i * 510 / (rows.length - 1);
+
+            const y = 180 -
+                Number(d.faturamento) / max * 145;
+
+            return {x, y, row: d};
+        });
+
+        const line = points.map((p, i) =>
+            (i === 0 ? 'M' : 'L') +
+            p.x + ' ' + p.y
+        ).join(' ');
+
+        const first = points[0];
+        const last = points[points.length - 1];
+
+        const grid = [0, 0.5, 1].map(n => {
+            const y = 180 - n * 145;
+
+            return `
+                <line class="gridline"
+                    x1="65" y1="${y}"
+                    x2="575" y2="${y}"/>
+                <text class="axis"
+                    x="60" y="${y + 4}"
+                    text-anchor="end">
+                    ${escapeHTML(
+                        Intl.NumberFormat('pt-BR', {
+                            notation: 'compact',
+                            maximumFractionDigits: 1
+                        }).format(max * n)
+                    )}
+                </text>
+            `;
+        }).join('');
+
+        svg.innerHTML = `
+            ${grid}
+            <path class="chartfill"
+                d="${line} L${last.x} 180 L${first.x} 180 Z"/>
+            <path class="chartline" d="${line}"/>
+            ${points.map(p => `
+                <circle cx="${p.x}" cy="${p.y}"
+                    r="3" fill="#36c58a">
+                    <title>
+                        ${escapeHTML(groupLabel(p.row))}
+                        ${money(p.row.faturamento)}
+                    </title>
+                </circle>
+            `).join('')}
+            <text class="axis" x="65" y="210">
+                ${escapeHTML(dateLabel(rows[0].data))}
+            </text>
+            <text class="axis" x="575" y="210"
+                text-anchor="end">
+                ${escapeHTML(dateLabel(
+                    rows[rows.length - 1].data_fim ||
+                    rows[rows.length - 1].data
+                ))}
+            </text>
+        `;
+
+        const maxOrders = Math.max(
+            1,
+            ...rows.map(d => Number(d.pedidos))
+        );
+
+        el('bars').style.gap = '4px';
+
+        el('bars').innerHTML = rows.map((d, i) => `
+            <div class="barcol"
+                style="min-width:0"
+                title="${escapeHTML(groupLabel(d))}: ${Number(d.pedidos)} pedidos">
+                <div class="bar"
+                    style="
+                        height:${Number(d.pedidos) / maxOrders * 85}%;
+                        min-height:${d.pedidos ? 3 : 0}px;
+                    ">
+                </div>
+                <span style="font-size:9px">
+                    ${rows.length <= 10 ||
+                        i === 0 ||
+                        i === rows.length - 1
+                        ? escapeHTML(dateLabel(d.data))
+                        : ''}
+                </span>
+            </div>
+        `).join('');
+
+        if ((dashboard?.vendas_diarias || []).length > 31) {
+            revenueCard.querySelector('.sub').textContent +=
+                ' · Períodos agrupados';
+
+            ordersCard.querySelector('.sub').textContent +=
+                ' · Períodos agrupados';
+        }
+    }
+
+    function renderRanking() {
+        const items =
+            dashboard?.produtos_mais_vendidos || [];
+
+        const container = el('topProducts');
+
+        container.closest('.card')
+            .querySelector('.sub').textContent =
+                'Top 3 por quantidade vendida';
+
+        container.innerHTML = items.length
+            ? items.slice(0, 3).map((p, i) => `
+                <div class="product">
+                    <div class="photo"
+                        style="font-size:19px">
+                        #${i + 1}
+                    </div>
+                    <div class="pinfo">
+                        <div class="pname">
+                            ${escapeHTML(p.nome)}
+                        </div>
+                        <div class="prevenue">
+                            Valor bruto:
+                            ${money(p.valor_bruto)}
+                        </div>
+                    </div>
+                    <div class="qty">
+                        ${Number(p.quantidade_vendida)}
+                        <small>vendidas</small>
+                    </div>
+                </div>
+            `).join('')
+            : '<p class="note">Nenhuma venda disponível.</p>';
+    }
+
+    function renderFinancialSummary() {
+        const container = el('financialSummary');
+
+        container.closest('.card')
+            .querySelector('.sub').textContent =
+                'Dados do período selecionado';
+
+        if (!dashboard) {
+            container.innerHTML =
+                '<p class="note">Aguardando sincronização.</p>';
+
+            return;
+        }
+
+        container.innerHTML = `
+            <div class="finance-line">
+                <span>Faturamento</span>
+                <strong>${money(dashboard.faturamento)}</strong>
+            </div>
+            <div class="finance-line">
+                <span>Frete pago pelos clientes</span>
+                <strong>${money(dashboard.frete_total)}</strong>
+            </div>
+            <div class="finance-line">
+                <span>Descontos informados</span>
+                <strong>${money(dashboard.descontos)}</strong>
+            </div>
+            <div class="finance-line">
+                <span>Itens vendidos</span>
+                <strong>${Number(dashboard.quantidade_itens)}</strong>
+            </div>
+            <div class="finance-line">
+                <span>Lucro estimado</span>
+                <strong>Indisponível</strong>
+            </div>
+            <p class="note">
+                Custos, taxas e despesas ainda não integrados.
+                O frete cobrado do cliente não representa
+                necessariamente o custo real do envio.
+            </p>
+        `;
+    }
+
+    function renderDashboard() {
+        status.textContent = dashboardStatus;
+
+        metric(
+            'revenue',
+            dashboard ? money(dashboard.faturamento) : '—',
+            'Receita dos pedidos pagos'
+        );
+
+        metric(
+            'paid',
+            dashboard
+                ? Number(dashboard.pedidos_pagos)
+                    .toLocaleString('pt-BR')
+                : '—',
+            'Pedidos pagos e não cancelados'
+        );
+
+        metric(
+            'ticket',
+            dashboard ? money(dashboard.ticket_medio) : '—',
+            'Por pedido pago'
+        );
+
+        metric(
+            'profit',
+            '—',
+            'Aguardando custos e taxas'
+        );
+
+        renderRealGoal();
+        renderCharts();
+        renderRanking();
+        renderFinancialSummary();
+    }
+
+    async function loadDashboard() {
+        if (!lucraAuth) return;
+
+        const request = ++dashboardRequest;
+
+        dashboard = null;
+        dashboardStatus = 'Sincronizando com a Nuvemshop...';
+
+        el('goalEditor').classList.add('hidden');
+
+        renderDashboard();
+
+        try {
+            const {data, error} =
+                await lucraAuth.auth.getSession();
+
+            if (request !== dashboardRequest) return;
+
+            if (error || !data?.session?.access_token) {
+                throw new Error('Faça login novamente.');
+            }
+
+            dashboardUser = data.session.user.id;
+
+            const response = await fetch(
+                LUCRA_API + '/me/dashboard?periodo=' +
+                encodeURIComponent(period.value),
+                {
+                    headers: {
+                        Authorization:
+                            'Bearer ' + data.session.access_token,
+                        Accept: 'application/json'
+                    },
+                    cache: 'no-store'
+                }
+            );
+
+            const payload = await response.json();
+
+            if (request !== dashboardRequest) return;
+
+            if (!response.ok) {
+                throw new Error(
+                    typeof payload.detail === 'string'
+                        ? payload.detail
+                        : 'Erro HTTP ' + response.status
+                );
+            }
+
+            if (!Array.isArray(payload.vendas_diarias) ||
+                !Array.isArray(payload.produtos_mais_vendidos)) {
+                throw new Error('Resposta inesperada da API.');
+            }
+
+            dashboard = payload;
+
+            dashboardStatus =
+                'Dados reais da Nuvemshop · Atualizado às ' +
+                new Date().toLocaleTimeString('pt-BR', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+            if (payload.pedidos_com_data_invalida) {
+                dashboardStatus +=
+                    ' · Há pedidos com datas inválidas.';
+            }
+
+        } catch (err) {
+            if (request !== dashboardRequest) return;
+
+            dashboardStatus =
+                'Falha na sincronização: ' +
+                (err.message || 'Erro de conexão.');
+
+        } finally {
+            if (request === dashboardRequest) {
+                renderDashboard();
+            }
+        }
+    }
+
+    function syncControls() {
+        const visible =
+            !overview.classList.contains('hidden');
+
+        period.classList.toggle('hidden', !visible);
+        refresh.classList.toggle('hidden', !visible);
+    }
+
+    period.addEventListener('change', loadDashboard);
+    refresh.addEventListener('click', loadDashboard);
+
+    document.querySelectorAll('[data-page]')
+        .forEach(button => {
+            button.addEventListener('click', () => {
+                syncControls();
+
+                if (button.dataset.page === 'overview') {
+                    loadDashboard();
+                }
+            });
+        });
+
+    // Impede que funções antigas restaurem dados fictícios.
+
+    renderTopProducts = renderRanking;
+    updateGoal = renderRealGoal;
+
+    const previousRenderFinance = renderFinance;
+
+    renderFinance = function () {
+        previousRenderFinance();
+        renderFinancialSummary();
+    };
+
+    if (lucraAuth) {
+        lucraAuth.auth.onAuthStateChange((event, session) => {
+            const user = session?.user?.id || null;
+
+            if (user !== dashboardUser ||
+                event === 'SIGNED_OUT') {
+
+                dashboardRequest++;
+                dashboard = null;
+                dashboardUser = user;
+
+                dashboardStatus =
+                    'Aguardando sincronização.';
+
+                el('goalEditor').classList.add('hidden');
+
+                renderDashboard();
+
+                if (user) {
+                    setTimeout(() => {
+                        if (dashboardUser === user) {
+                            loadDashboard();
+                        }
+                    }, 0);
+                }
+            }
+        });
+    }
+
+    const settingsNotes =
+        document.querySelectorAll('#settings .note');
+
+    if (settingsNotes[0]) {
+        settingsNotes[0].textContent =
+            'Dashboard, pedidos e produtos integrados à Nuvemshop. Financeiro em desenvolvimento.';
+    }
+
+    if (settingsNotes[1]) {
+        settingsNotes[1].textContent =
+            'LUCRA • Indicadores reais da sua loja.';
+    }
+
+    const sidefoot = document.querySelector('.sidefoot');
+
+    if (sidefoot && sidefoot.firstChild) {
+        sidefoot.firstChild.textContent =
+            'LUCRA • Gestão de resultados';
+    }
+
+    renderDashboard();
+    syncControls();
+})();
+</script>
 </html>
