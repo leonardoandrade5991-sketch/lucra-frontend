@@ -222,9 +222,11 @@ async function loadRealOrders(){
 function coverageLabel(summary) {
  const calculated = summary?.pedidos_calculados || 0;
  const pending = summary?.pedidos_pendentes || 0;
- if (!calculated) return pending ? 'Sem pedidos com custos e taxas completos.' : 'Aguardando dados do período.';
+ if (!calculated) return pending ? 'Sem pedidos com dados completos para o cálculo.' : 'Aguardando dados do período.';
  return (pending ? 'Parcial · ' : '') + calculated + ' de ' + (calculated + pending) +
-  ' pedidos calculados · Antes do custo de envio e das despesas externas.';
+  ' pedidos calculados · ' + (summary.frete_estimado_por_checkout
+   ? 'Custo de envio estimado pelo frete do checkout. Antes das despesas externas.'
+   : 'Antes do custo de envio e das despesas externas.');
 }
 
 function renderOrders(){
@@ -310,9 +312,16 @@ async function renderOrderProfit(status, session, transactions, feeCents) {
  }
  const received = amounts.reduce((sum, value, index) => sum + (index % 2 ? -value : value), 0);
  const cost = itemCosts.reduce((sum, value) => sum + value, 0);
- summary.textContent = 'Resultado estimado do pedido: ' + money((received - feeCents - cost) / 100) +
+ const shipping = order.frete_estimado_etiqueta;
+ if (shipping == null || !Number.isFinite(Number(shipping))) {
+  summary.textContent = 'Estimativa pendente: frete do checkout indisponível.';
+  return;
+ }
+ const shippingCents = Math.round(Number(shipping) * 100);
+ summary.textContent = 'Resultado estimado do pedido: ' + money((received - feeCents - cost - shippingCents) / 100) +
   '. Custo atual das peças: ' + money(cost / 100) +
-  '. Inclui o frete recebido e fica antes do custo de envio e das despesas externas.';
+  '. Custo estimado de envio: ' + money(shippingCents / 100) +
+  ' (frete do checkout). Antes das despesas externas.';
 }
 
 async function loadOrderPayment(status) {
