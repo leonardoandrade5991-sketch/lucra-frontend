@@ -71,7 +71,7 @@ html.light .auth-screen{background:#eef4f1}html.light .auth-box{background:#fff;
 <div class="card full"><h2>Gastos com anúncios</h2><p class="sub">Informe o valor <strong>total acumulado</strong> no mês. Ao atualizar, o novo valor substitui o anterior.</p><div class="inline-editor"><label class="field">Total mensal (R$)<input id="adsCost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="saveAds" type="button">Salvar valor</button></div></div>
 <div class="card full"><div class="card-head"><h2>Gastos fixos mensais</h2><span class="muted" style="font-size:12px">Repetem todo mês</span></div><p class="sub">Cadastre uma vez. Os valores passam a valer no mês escolhido e nos próximos; alterações futuras preservam os meses anteriores.</p><div id="fixedList"></div><div class="expense-form"><label class="field">Categoria<input id="fixedCategory" maxlength="70" placeholder="Ex.: Plataforma, aluguel"></label><label class="field">Valor mensal (R$)<input id="fixedValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addFixed" type="button">Adicionar</button></div><p class="note" id="fixedError" role="status"></p></div>
 <div class="card full"><div class="card-head"><h2>Outras despesas</h2><span class="muted" style="font-size:12px">Categorias livres</span></div><p class="sub">Crie categorias com qualquer nome. Você poderá editar ou excluir os valores do mês.</p><div class="expense-list" id="expenseList"></div><div class="expense-form"><label class="field">Categoria<input id="expenseCategory" maxlength="70" placeholder="Ex.: Embalagens, aluguel, aplicativos"></label><label class="field">Valor mensal (R$)<input id="expenseValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addExpense" type="button">Adicionar</button></div><p class="note" id="expenseError" role="status"></p></div>
-<div class="card full"><h2>Resumo financeiro do mês</h2><div id="financeBreakdown"></div><p class="note">O resultado dos pedidos já desconta custo atual das peças, taxas, estornos informados e frete estimado. Despesas lançadas ficam salvas neste navegador.</p></div>
+<div class="card full"><h2>Resumo financeiro do mês</h2><p class="note" id="financeBreakdownStatus"></p><div id="financeBreakdown"></div><p class="note">O resultado dos pedidos já desconta custo atual das peças, taxas, estornos informados e frete estimado. Despesas lançadas ficam salvas neste navegador.</p></div>
 </section>
 <section id="settings" class="hidden"><div class="card"><h2>Sua conta</h2><p class="sub" id="accountEmail">Conta autenticada</p><button type="button" class="action" data-signout>Sair da conta</button></div><div class="card"><h2>Integrações</h2><p class="sub">Nuvemshop • backend de testes configurado separadamente</p><p class="note">A aba Pedidos consulta a API autenticada. Visão geral, produtos e financeiro ainda usam dados demonstrativos ou armazenados neste navegador.</p></div><div class="card full"><h2>Aparência</h2><button class="action" id="themeBtn" type="button">☼ Tema claro</button></div><div class="card full"><h2>Sobre o LUCRA</h2><p class="note">Versão 0.9 • pedidos reais via Nuvemshop com autorização por usuário. Outras abas ainda demonstrativas.</p></div></section>
 </main></div><nav class="mobile-nav" id="mobileNav"><button data-page="overview" class="active"><svg class="nav-icon"><use href="#ico-overview"/></svg><div>Início</div></button><button data-page="products"><svg class="nav-icon"><use href="#ico-products"/></svg><div>Produtos</div></button><button data-page="orders"><svg class="nav-icon"><use href="#ico-orders"/></svg><div>Pedidos</div></button><button data-page="finance"><svg class="nav-icon"><use href="#ico-finance"/></svg><div>Financeiro</div></button><button data-page="settings"><svg class="nav-icon"><use href="#ico-settings"/></svg><div>Ajustes</div></button></nav></div>
@@ -207,6 +207,7 @@ async function loadRealOrders(){
   if(request!==ordersRequest)return;
   realOrders=payload.pedidos;
   realOrdersSummary=payload;
+  saveFinanceSnapshot(financeSnapshotKey(data.session.user.id,month),payload);
   ordersStatus=realOrders.length?`${realOrders.length} pedido(s) pago(s) no mês selecionado.`:'Nenhum pedido pago encontrado neste mês.';
   setOrdersBadge('Dados reais · Nuvemshop');
  }catch(err){
@@ -364,33 +365,67 @@ document.getElementById('ordersList').addEventListener('click',e=>{
 });
 renderOrders();
 const financeMonth=document.getElementById('financeMonth');
-financeMonth.value=orderMonth.options[0].value;
+financeMonth.max=orderMonth.options[0].value;
+financeMonth.value=financeMonth.max;
 let financeSummary=null;
 let financeRequest=0;
 let financeStatus='Aguardando consulta.';
+
+function financeSnapshotKey(user,month){
+ return 'lucra:finance:v1:'+user+':'+month;
+}
+
+function saveFinanceSnapshot(key,summary){
+ try{
+  const {faturamento,frete_total,lucro_estimado,pedidos_calculados,pedidos_pendentes,frete_estimado_por_checkout,quantidade_pedidos}=summary;
+  const snapshot={faturamento,frete_total,lucro_estimado,pedidos_calculados,pedidos_pendentes,frete_estimado_por_checkout,quantidade_pedidos,updatedAt:Date.now()};
+  localStorage.setItem(key,JSON.stringify(snapshot));
+ }catch{}
+}
 
 async function loadFinanceMonth(){
  const request=++financeRequest;
  const month=financeMonth.value;
  financeSummary=null;
  financeStatus=month?'Consultando os pedidos do mês...':'Selecione um mês.';
+ if(month>financeMonth.max)financeStatus='Selecione o mês atual ou um mês anterior.';
  renderFinanceTotals();
- if(!month)return;
+ if(!month||month>financeMonth.max)return;
+ let saved=null;
  try{
   const {data,error}=await lucraAuth.auth.getSession();
   if(error||!data?.session?.access_token)throw new Error('Faça login novamente.');
   if(request!==financeRequest)return;
+  const key=financeSnapshotKey(data.session.user.id,month);
+  try{
+   const snapshot=JSON.parse(localStorage.getItem(key));
+   if(Number.isFinite(snapshot?.updatedAt)&&Number.isFinite(snapshot?.faturamento))saved=snapshot;
+  }catch{}
+  if(saved){
+   financeSummary=saved;
+   financeStatus='Dados salvos de '+new Date(saved.updatedAt).toLocaleString('pt-BR')+' · Atualizando... · '+coverageLabel(saved);
+   renderFinanceTotals();
+  }
   const response=await fetch(LUCRA_API+'/me/pedidos?mes='+encodeURIComponent(month),{
    headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'
   });
-  if(!response.ok)throw new Error('Não foi possível consultar os pedidos.');
+  if(request!==financeRequest)return;
+  if(response.status===401||response.status===403){
+   saved=null;
+   financeSummary=null;
+   try{localStorage.removeItem(key);}catch{}
+  }
+  if(!response.ok)throw new Error(response.status===401?'Faça login novamente.':'Não foi possível consultar os pedidos.');
   const result=await response.json();
   if(request!==financeRequest)return;
   financeSummary=result;
-  financeStatus=coverageLabel(result);
+  saveFinanceSnapshot(key,result);
+  financeStatus=result.quantidade_pedidos===0?'Nenhum pedido pago no mês selecionado.':coverageLabel(result);
  }catch(error){
   if(request!==financeRequest)return;
-  financeStatus=error.message||'Falha na consulta. Clique em Atualizar para tentar novamente.';
+  financeStatus=saved
+   ? 'Dados salvos de '+new Date(saved.updatedAt).toLocaleString('pt-BR')+' · Não foi possível atualizar agora. · '+coverageLabel(saved)
+   : (error.message||'Falha na consulta.')+' Use Atualizar para tentar novamente.';
  }
  renderFinanceTotals();
 }
@@ -416,7 +451,9 @@ function renderFinanceTotals(){
  metric('finOthers',format(other));
  metric('profitDetail',format(net));
  metric('margin',margin);
- metric('financeStatus',financeStatus+(result!==null&&ads===null?' · Anúncios ainda sem valor lançado.':''));
+ const status=financeStatus+(result!==null&&ads===null?' · Anúncios ainda sem valor lançado.':'');
+ metric('financeStatus',status);
+ metric('financeBreakdownStatus',status);
  const lines=[['Resultado dos pedidos',format(result)],['Anúncios',format(ads)],
   ['Gastos fixos',format(fixed)],['Outras despesas',format(other)],
   ['Lucro estimado após despesas lançadas',format(net)]];
