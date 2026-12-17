@@ -53,7 +53,7 @@ html.light .auth-screen{background:#eef4f1}html.light .auth-box{background:#fff;
 <section id="products" class="hidden"><div class="metrics stock-metrics"><article class="card kpi"><div class="caption">Valor em estoque</div><div class="number" id="stockCostTotal">—</div><div class="hint">Custo das unidades disponíveis</div></article><article class="card kpi"><div class="caption">Potencial de vendas</div><div class="number" id="stockSalesTotal">—</div><div class="hint">Receita bruta potencial</div></article><p id="stockWarnings" class="cost-warning hidden" role="status"></p></div><article class="card"><div class="card-head"><h2>Todos os produtos</h2><select class="select product-filter" id="productSort" aria-label="Ordenar produtos"><option value="bestsellers">Mais vendidos</option><option value="stock-desc">Maior estoque</option><option value="stock-asc">Menor estoque</option></select></div><p class="sub">Estoque somado entre tamanhos e variações de cada produto.</p><div id="allProducts"></div><p class="demo-notice">Produtos, estoques e preços ilustrativos. A sincronização automática com a Nuvemshop será adicionada depois.</p></article></section>
 <section id="orders" class="hidden">
 <div class="card order-header"><div class="order-header-top"><div><h2>Análise de pedidos</h2><p class="sub">Indicadores do mês selecionado</p></div><label class="field">Mês<select id="ordersMonth" aria-label="Mês dos pedidos"></select></label></div>
-<div class="order-metrics"><div class="order-stat"><span>Ticket médio</span><strong id="ordTicket">—</strong></div><div class="order-stat"><span>Itens por pedido</span><strong id="ordItems">—</strong></div><div class="order-stat"><span>Frete médio</span><strong id="ordShipping">—</strong></div><div class="order-stat"><span>Lucro médio</span><strong id="ordProfit">—</strong></div></div><p class="note" id="ordersNote">Aguardando a sincronização dos pedidos com datas e detalhes.</p></div>
+<div class="order-metrics"><div class="order-stat"><span>Ticket médio</span><strong id="ordTicket">—</strong></div><div class="order-stat"><span>Itens por pedido</span><strong id="ordItems">—</strong></div><div class="order-stat"><span>Frete médio</span><strong id="ordShipping">—</strong></div><div class="order-stat"><span>Lucro médio</span><strong id="ordProfit">—</strong></div></div><p class="note" id="ordersNote">Aguardando a sincronização dos pedidos com datas e detalhes.</p><ul class="note hidden" id="ordersPending"></ul></div>
 <div class="card"><div class="order-header-top"><div><h2>Lista de pedidos</h2><p class="sub">Toque em um pedido para consultar seus detalhes.</p></div><span class="muted" style="font-size:12px">Aguardando conexão</span></div><label class="field order-search-label">Buscar pedido ou cliente<input id="ordersSearch" placeholder="Número do pedido ou nome do cliente" autocomplete="off"></label><div id="ordersList" class="orders-list"></div></div>
 </section>
 <section id="finance" class="hidden">
@@ -237,6 +237,14 @@ function renderOrders(){
  metric('ordShipping',realOrdersSummary?money(realOrdersSummary.frete_medio):'—');
  metric('ordProfit',realOrdersSummary?.lucro_medio == null ? '—' : money(realOrdersSummary.lucro_medio));
  document.getElementById('ordersNote').textContent=ordersStatus+' '+coverageLabel(realOrdersSummary)+' Frete médio: valor cobrado no checkout.';
+ const pending=realOrdersSummary?.pendencias_resultado||[];
+ const pendingList=document.getElementById('ordersPending');
+ pendingList.replaceChildren(...pending.map(item=>{
+  const line=document.createElement('li');
+  line.textContent='Pedido #'+(item.numero??'—')+' · '+item.motivo;
+  return line;
+ }));
+ pendingList.classList.toggle('hidden',!pending.length);
  document.getElementById('ordersList').innerHTML=list.length?list.map(o=>{
   const number=escapeHTML(o.numero??o.id??'—');
   const customer=escapeHTML(o.cliente||'Cliente não informado');
