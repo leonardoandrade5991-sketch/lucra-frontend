@@ -627,40 +627,27 @@ html.light .cost-warning {
             ? money(summary.potencial_vendas)
             : '—';
 
-        const warnings = [];
-
-        if (summary?.produtos_sem_custo) {
-            warnings.push(
-                summary.produtos_sem_custo +
-                ' produto(s) sem custo cadastrado.'
-            );
-        }
-
+        const stockWarnings = [];
         if (summary?.produtos_estoque_ilimitado) {
-            warnings.push('Há produtos com estoque ilimitado.');
+            stockWarnings.push('Variações com estoque ilimitado ficam fora do cálculo.');
         }
-
         if (summary?.produtos_estoque_desconhecido) {
-            warnings.push('Há estoques não informados.');
+            stockWarnings.push('Variações sem quantidade informada ficam fora do cálculo.');
         }
 
-        costHint.textContent = warnings.length
-            ? warnings.join(' ') + ' Valor parcial.'
-            : 'Custo das unidades disponíveis';
+        const costWarnings = [...stockWarnings];
+        if (summary?.produtos_sem_custo) {
+            costWarnings.push('Variações sem custo cadastrado ficam fora do cálculo.');
+        }
+        const salesWarnings = [...stockWarnings];
+        if (summary?.produtos_sem_preco) {
+            salesWarnings.push('Variações sem preço cadastrado ficam fora do cálculo.');
+        }
 
-        costHint.classList.toggle(
-            'cost-warning',
-            warnings.length > 0
-        );
-
-        salesHint.textContent = summary?.potencial_vendas_parcial
-            ? 'Valor parcial: estoque ou preço não informado, ou estoque ilimitado.'
-            : 'Receita bruta potencial do estoque';
-
-        salesHint.classList.toggle(
-            'cost-warning',
-            !!summary?.potencial_vendas_parcial
-        );
+        costHint.textContent = costWarnings.join(' ') || 'Custo das unidades disponíveis';
+        costHint.classList.toggle('cost-warning', costWarnings.length > 0);
+        salesHint.textContent = salesWarnings.join(' ') || 'Receita bruta potencial do estoque';
+        salesHint.classList.toggle('cost-warning', salesWarnings.length > 0);
 
         const search = document
             .getElementById('catalogSearch')
