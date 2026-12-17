@@ -219,6 +219,14 @@ async function loadRealOrders(){
   if(request===ordersRequest){ordersLoading=false;renderOrders()}
  }
 }
+function coverageLabel(summary) {
+ const calculated = summary?.pedidos_calculados || 0;
+ const pending = summary?.pedidos_pendentes || 0;
+ if (!calculated) return pending ? 'Sem pedidos com custos e taxas completos.' : 'Aguardando dados do período.';
+ return (pending ? 'Parcial · ' : '') + calculated + ' de ' + (calculated + pending) +
+  ' pedidos calculados · Antes do custo de envio e das despesas externas.';
+}
+
 function renderOrders(){
  const search=document.getElementById('ordersSearch').value.trim().toLocaleLowerCase('pt-BR');
  const list=realOrders.filter(o=>String(o.numero??o.id??'').toLowerCase().includes(search)||String(o.cliente||'').toLocaleLowerCase('pt-BR').includes(search));
@@ -226,8 +234,8 @@ function renderOrders(){
  metric('ordTicket',realOrdersSummary?money(realOrdersSummary.ticket_medio):'—');
  metric('ordItems',realOrdersSummary?Number(realOrdersSummary.itens_por_pedido||0).toLocaleString('pt-BR',{maximumFractionDigits:2}):'—');
  metric('ordShipping',realOrdersSummary?money(realOrdersSummary.frete_medio):'—');
- metric('ordProfit','Pendente');
- document.getElementById('ordersNote').textContent=ordersStatus+' Consulte as taxas nos detalhes de cada pedido. O lucro ainda está pendente. Frete exibido: valor cobrado do cliente no checkout.';
+ metric('ordProfit',realOrdersSummary?.lucro_medio == null ? '—' : money(realOrdersSummary.lucro_medio));
+ document.getElementById('ordersNote').textContent=ordersStatus+' '+coverageLabel(realOrdersSummary)+' Frete médio: valor cobrado no checkout.';
  document.getElementById('ordersList').innerHTML=list.length?list.map(o=>{
   const number=escapeHTML(o.numero??o.id??'—');
   const customer=escapeHTML(o.cliente||'Cliente não informado');
@@ -1300,8 +1308,8 @@ html.light .cost-warning {
 
         metric(
             'profit',
-            '—',
-            'Aguardando custos e taxas'
+            dashboard?.lucro_estimado == null ? '—' : money(dashboard.lucro_estimado),
+            coverageLabel(dashboard)
         );
 
         renderRealGoal();
