@@ -182,7 +182,7 @@ let ordersLoadedKey='';
 const ordersBadge=document.querySelector('#orders .order-header-top .muted');
 function orderDetailLine(label,value){return `<div class="order-detail-line"><span>${label}</span><strong>${value}</strong></div>`}
 function setOrdersBadge(label){if(ordersBadge)ordersBadge.textContent=label}
-function clearRealOrders(){ordersRequest++;realOrders=[];realOrdersSummary=null;ordersLoadedKey='';ordersLoading=false;ordersStatus='Faça login para consultar seus pedidos.';setOrdersBadge('Não conectado');renderOrders()}
+function clearRealOrders(){orderCostCatalog=null;ordersRequest++;realOrders=[];realOrdersSummary=null;ordersLoadedKey='';ordersLoading=false;ordersStatus='Faça login para consultar seus pedidos.';setOrdersBadge('Não conectado');renderOrders()}
 async function loadRealOrders(){
  if(!lucraAuth)return;
  const month=orderMonth.value;
@@ -233,11 +233,80 @@ function renderOrders(){
   const customer=escapeHTML(o.cliente||'Cliente não informado');
   const items=Array.isArray(o.produtos)?o.produtos:[];
   const lines=items.map(p=>orderDetailLine(escapeHTML(p.nome||'Produto')+' × '+Number(p.quantidade||0),money(p.preco_unitario||0)+' / un.')).join('');
-  return `<div class="order-entry"><button type="button" class="order-toggle" aria-expanded="false"><div class="order-top"><strong>Pedido #${number}</strong><span class="pill">Pago</span></div><div class="order-name">${customer}</div><div class="order-values"><div><small>Valor pago</small><b>${money(o.valor_pago||0)}</b></div><div><small>Custo produtos</small><b>Pendente</b></div><div><small>Lucro do pedido</small><b>Pendente</b></div></div><div class="order-view">Ver detalhes ⌄</div></button><div class="order-details hidden"><h3>Detalhes do pedido #${number}</h3>${orderDetailLine('Cliente',customer)}${orderDetailLine('Data',escapeHTML(o.data||'—'))}${orderDetailLine('Itens',String(o.quantidade_itens??0))}${lines}${orderDetailLine('Valor pago',money(o.valor_pago||0))}${orderDetailLine('Frete cobrado no checkout',money(o.frete_checkout||0))}${orderDetailLine('Desconto (informativo)',money(o.desconto||0))}<p class="order-demo-note" data-payment-order="${escapeHTML(o.id)}" role="status">Abra os detalhes para consultar as taxas do pagamento.</p>${orderDetailLine('Lucro','Pendente')}<p class="order-demo-note">Dados reais da Nuvemshop. O lucro será calculado após configurar custos e taxas.</p></div></div>`;
+  return `<div class="order-entry"><button type="button" class="order-toggle" aria-expanded="false"><div class="order-top"><strong>Pedido #${number}</strong><span class="pill">Pago</span></div><div class="order-name">${customer}</div><div class="order-values"><div><small>Valor pago</small><b>${money(o.valor_pago||0)}</b></div><div><small>Custo produtos</small><b>Pendente</b></div><div><small>Lucro do pedido</small><b>Pendente</b></div></div><div class="order-view">Ver detalhes ⌄</div></button><div class="order-details hidden"><h3>Detalhes do pedido #${number}</h3>${orderDetailLine('Cliente',customer)}${orderDetailLine('Data',escapeHTML(o.data||'—'))}${orderDetailLine('Itens',String(o.quantidade_itens??0))}${lines}${orderDetailLine('Valor pago',money(o.valor_pago||0))}${orderDetailLine('Frete cobrado no checkout',money(o.frete_checkout||0))}${orderDetailLine('Desconto (informativo)',money(o.desconto||0))}<p class="order-demo-note" data-payment-order="${escapeHTML(o.id)}" role="status">Abra os detalhes para consultar as taxas do pagamento.</p><p class="order-demo-note" data-order-profit role="status"></p><p class="order-demo-note">Dados reais da Nuvemshop. O lucro será calculado após configurar custos e taxas.</p></div></div>`;
  }).join(''):`<p class="note">${ordersLoading?'Carregando...':realOrdersSummary?'Nenhum pedido corresponde à busca ou ao mês.':escapeHTML(ordersStatus)}</p>`;
 }
 document.getElementById('ordersSearch').addEventListener('input',renderOrders);
 orderMonth.addEventListener('change',loadRealOrders);
+let orderCostCatalog = null;
+
+async function loadOrderCosts(session) {
+ if (orderCostCatalog?.user === session.user.id) return orderCostCatalog.promise;
+ const catalog = {user: session.user.id};
+ catalog.promise = (async () => {
+  const response = await fetch(LUCRA_API + '/me/produtos', {
+   headers: {Authorization: 'Bearer ' + session.access_token}, cache: 'no-store'
+  });
+  if (!response.ok) throw new Error('Catálogo indisponível');
+  const payload = await response.json();
+  const costs = new Map();
+  for (const product of payload.produtos) {
+   for (const variant of product.variantes || []) {
+    if (variant.custo_cadastrado && variant.custo != null) {
+     costs.set(String(variant.id), Math.round(Number(variant.custo) * 100));
+    }
+   }
+  }
+  return costs;
+ })().catch(error => {
+  if (orderCostCatalog === catalog) orderCostCatalog = null;
+  throw error;
+ });
+ orderCostCatalog = catalog;
+ return catalog.promise;
+}
+
+function paymentCents(amount) {
+ const value = amount?.value;
+ return amount?.currency === 'BRL' && value != null && value !== '' &&
+  Number.isFinite(Number(value)) ? Math.round(Number(value) * 100) : NaN;
+}
+
+async function renderOrderProfit(status, session, transactions, feeCents) {
+ const summary = status.parentElement.querySelector('[data-order-profit]');
+ const order = realOrders.find(item => String(item.id) === status.dataset.paymentOrder);
+ const amounts = transactions.flatMap(transaction => [
+  paymentCents(transaction.capturado), paymentCents(transaction.estornado)
+ ]);
+ if (!transactions.length || !amounts.every(Number.isFinite) || !Number.isFinite(feeCents)) {
+  summary.textContent = 'Estimativa pendente: valores de pagamento ou taxas incompletos.';
+  return;
+ }
+ if (!order?.produtos?.length) {
+  summary.textContent = 'Estimativa pendente: itens do pedido indisponíveis.';
+  return;
+ }
+ summary.textContent = 'Consultando custos atuais das peças...';
+ let costs;
+ try {
+  costs = await loadOrderCosts(session);
+ } catch {
+  delete status.dataset.state;
+  summary.textContent = 'Catálogo indisponível. Reabra os detalhes para tentar novamente.';
+  return;
+ }
+ const itemCosts = order.produtos.map(item => costs.get(String(item.variante_id)) * item.quantidade);
+ if (!itemCosts.every(Number.isFinite)) {
+  summary.textContent = 'Estimativa pendente: há variantes sem custo no catálogo.';
+  return;
+ }
+ const received = amounts.reduce((sum, value, index) => sum + (index % 2 ? -value : value), 0);
+ const cost = itemCosts.reduce((sum, value) => sum + value, 0);
+ summary.textContent = 'Resultado estimado do pedido: ' + money((received - feeCents - cost) / 100) +
+  '. Custo atual das peças: ' + money(cost / 100) +
+  '. Inclui o frete recebido e fica antes do custo de envio e das despesas externas.';
+}
+
 async function loadOrderPayment(status) {
  if (!lucraAuth || !status || status.dataset.state) return;
  status.dataset.state = 'loading';
@@ -251,22 +320,20 @@ async function loadOrderPayment(status) {
   });
   if (!response.ok) throw new Error('Consulta indisponível');
   const payment = await response.json();
-  const charges = payment.transacoes.flatMap(transaction => transaction.cobrancas_lojista || []);
-  const amounts = charges.map(charge => {
-   const value = charge.valor?.value;
-   return charge.valor?.currency === 'BRL' && value != null && value !== ''
-    ? Number(value) : NaN;
-  });
-  if (!amounts.length || !amounts.every(Number.isFinite)) {
+  const transactions = payment.transacoes.filter(transaction =>
+   ['paid', 'partially_refunded', 'refunded'].includes(transaction.status));
+  const charges = transactions.flatMap(transaction => transaction.cobrancas_lojista || []);
+  const amounts = charges.map(charge => paymentCents(charge.valor));
+  const partial = transactions.some(transaction => !Array.isArray(transaction.cobrancas_lojista));
+  const total = amounts.reduce((sum, value) => sum + value, 0);
+  if (!amounts.length || !Number.isFinite(total)) {
    status.textContent = 'Taxas indisponíveis na resposta do gateway.';
   } else {
-   const total = amounts.reduce((sum, value) => sum + value, 0);
-   const partial = payment.transacoes.some(transaction =>
-    ['paid', 'partially_refunded', 'refunded'].includes(transaction.status) &&
-    !Array.isArray(transaction.cobrancas_lojista));
-   status.textContent = 'Taxas do lojista: ' + money(total) + (partial ? ' (parcial)' : '');
+   status.textContent = 'Taxas do lojista: ' + money(total / 100) + (partial ? ' (parcial)' : '');
   }
   status.dataset.state = 'loaded';
+  await renderOrderProfit(status, data.session, transactions,
+   amounts.length && !partial ? total : NaN);
  } catch {
   delete status.dataset.state;
   status.textContent = 'Falha ao consultar taxas. Reabra os detalhes para tentar novamente.';
