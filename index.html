@@ -1170,10 +1170,55 @@ html.light .cost-warning {
         renderFinancialSummary();
     }
 
+    function dashboardCacheKey(user, selectedPeriod) {
+        return 'lucra:dashboard:v1:' + user + ':' + selectedPeriod;
+    }
+
+    function readDashboardCache(key, selectedPeriod) {
+        try {
+            const saved = JSON.parse(localStorage.getItem(key));
+            const month = new Intl.DateTimeFormat('sv-SE', {
+                timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit'
+            }).format(new Date());
+            if (['mes_atual', 'mes_passado'].includes(selectedPeriod) &&
+                saved?.payload?.mes_atual !== month) return null;
+            if (Number.isFinite(saved?.updatedAt) &&
+                Array.isArray(saved.payload?.vendas_diarias) &&
+                Array.isArray(saved.payload?.produtos_mais_vendidos)) {
+                return saved;
+            }
+        } catch {
+            // O painel continua funcionando quando o armazenamento está indisponível.
+        }
+        return null;
+    }
+
+    function writeDashboardCache(key, snapshot) {
+        try {
+            if (snapshot) {
+                localStorage.setItem(key, JSON.stringify(snapshot));
+            } else {
+                localStorage.removeItem(key);
+            }
+        } catch {
+            // A consulta em tempo real funciona sem armazenamento local.
+        }
+    }
+
+    function dashboardUpdateLabel(updatedAt) {
+        return 'Última atualização: ' +
+            new Date(updatedAt).toLocaleString('pt-BR', {
+                dateStyle: 'short',
+                timeStyle: 'short'
+            });
+    }
+
     async function loadDashboard() {
         if (!lucraAuth) return;
 
         const request = ++dashboardRequest;
+        const selectedPeriod = period.value;
+        let saved = null;
 
         dashboard = null;
         dashboardStatus = 'Sincronizando com a Nuvemshop...';
@@ -1194,9 +1239,19 @@ html.light .cost-warning {
 
             dashboardUser = data.session.user.id;
 
+            const cacheKey = dashboardCacheKey(dashboardUser, selectedPeriod);
+            saved = readDashboardCache(cacheKey, selectedPeriod);
+            if (saved) {
+                dashboard = saved.payload;
+                dashboardStatus = 'Dados salvos · ' +
+                    dashboardUpdateLabel(saved.updatedAt) +
+                    ' · Sincronizando com a Nuvemshop...';
+                renderDashboard();
+            }
+
             const response = await fetch(
                 LUCRA_API + '/me/dashboard?periodo=' +
-                encodeURIComponent(period.value),
+                encodeURIComponent(selectedPeriod),
                 {
                     headers: {
                         Authorization:
@@ -1206,6 +1261,14 @@ html.light .cost-warning {
                     cache: 'no-store'
                 }
             );
+
+            if (request !== dashboardRequest) return;
+
+            if (response.status === 401 || response.status === 403) {
+                writeDashboardCache(cacheKey, null);
+                saved = null;
+                dashboard = null;
+            }
 
             const payload = await response.json();
 
@@ -1226,12 +1289,10 @@ html.light .cost-warning {
 
             dashboard = payload;
 
-            dashboardStatus =
-                'Dados reais da Nuvemshop · Atualizado às ' +
-                new Date().toLocaleTimeString('pt-BR', {
-                    hour: '2-digit',
-                    minute: '2-digit'
-                });
+            const updatedAt = Date.now();
+            writeDashboardCache(cacheKey, {payload, updatedAt});
+            dashboardStatus = 'Dados reais da Nuvemshop · ' +
+                dashboardUpdateLabel(updatedAt);
 
             if (payload.pedidos_com_data_invalida) {
                 dashboardStatus +=
@@ -1241,9 +1302,11 @@ html.light .cost-warning {
         } catch (err) {
             if (request !== dashboardRequest) return;
 
-            dashboardStatus =
-                'Falha na sincronização: ' +
-                (err.message || 'Erro de conexão.');
+            dashboardStatus = saved
+                ? 'Dados salvos · ' + dashboardUpdateLabel(saved.updatedAt) +
+                    ' · Não foi possível atualizar agora.'
+                : 'Falha na sincronização: ' +
+                    (err.message || 'Erro de conexão.');
 
         } finally {
             if (request === dashboardRequest) {
