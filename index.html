@@ -227,23 +227,58 @@ function renderOrders(){
  metric('ordItems',realOrdersSummary?Number(realOrdersSummary.itens_por_pedido||0).toLocaleString('pt-BR',{maximumFractionDigits:2}):'—');
  metric('ordShipping',realOrdersSummary?money(realOrdersSummary.frete_medio):'—');
  metric('ordProfit','Pendente');
- document.getElementById('ordersNote').textContent=ordersStatus+' Custos e taxas ainda não integrados; o lucro não está disponível. Frete exibido: valor cobrado do cliente no checkout.';
+ document.getElementById('ordersNote').textContent=ordersStatus+' Consulte as taxas nos detalhes de cada pedido. O lucro ainda está pendente. Frete exibido: valor cobrado do cliente no checkout.';
  document.getElementById('ordersList').innerHTML=list.length?list.map(o=>{
   const number=escapeHTML(o.numero??o.id??'—');
   const customer=escapeHTML(o.cliente||'Cliente não informado');
   const items=Array.isArray(o.produtos)?o.produtos:[];
   const lines=items.map(p=>orderDetailLine(escapeHTML(p.nome||'Produto')+' × '+Number(p.quantidade||0),money(p.preco_unitario||0)+' / un.')).join('');
-  return `<div class="order-entry"><button type="button" class="order-toggle" aria-expanded="false"><div class="order-top"><strong>Pedido #${number}</strong><span class="pill">Pago</span></div><div class="order-name">${customer}</div><div class="order-values"><div><small>Valor pago</small><b>${money(o.valor_pago||0)}</b></div><div><small>Custo produtos</small><b>Pendente</b></div><div><small>Lucro do pedido</small><b>Pendente</b></div></div><div class="order-view">Ver detalhes ⌄</div></button><div class="order-details hidden"><h3>Detalhes do pedido #${number}</h3>${orderDetailLine('Cliente',customer)}${orderDetailLine('Data',escapeHTML(o.data||'—'))}${orderDetailLine('Itens',String(o.quantidade_itens??0))}${lines}${orderDetailLine('Valor pago',money(o.valor_pago||0))}${orderDetailLine('Frete cobrado no checkout',money(o.frete_checkout||0))}${orderDetailLine('Desconto (informativo)',money(o.desconto||0))}${orderDetailLine('Custos e taxas','Pendente')}${orderDetailLine('Lucro','Pendente')}<p class="order-demo-note">Dados reais da Nuvemshop. O lucro será calculado após configurar custos e taxas.</p></div></div>`;
+  return `<div class="order-entry"><button type="button" class="order-toggle" aria-expanded="false"><div class="order-top"><strong>Pedido #${number}</strong><span class="pill">Pago</span></div><div class="order-name">${customer}</div><div class="order-values"><div><small>Valor pago</small><b>${money(o.valor_pago||0)}</b></div><div><small>Custo produtos</small><b>Pendente</b></div><div><small>Lucro do pedido</small><b>Pendente</b></div></div><div class="order-view">Ver detalhes ⌄</div></button><div class="order-details hidden"><h3>Detalhes do pedido #${number}</h3>${orderDetailLine('Cliente',customer)}${orderDetailLine('Data',escapeHTML(o.data||'—'))}${orderDetailLine('Itens',String(o.quantidade_itens??0))}${lines}${orderDetailLine('Valor pago',money(o.valor_pago||0))}${orderDetailLine('Frete cobrado no checkout',money(o.frete_checkout||0))}${orderDetailLine('Desconto (informativo)',money(o.desconto||0))}<p class="order-demo-note" data-payment-order="${escapeHTML(o.id)}" role="status">Abra os detalhes para consultar as taxas do pagamento.</p>${orderDetailLine('Lucro','Pendente')}<p class="order-demo-note">Dados reais da Nuvemshop. O lucro será calculado após configurar custos e taxas.</p></div></div>`;
  }).join(''):`<p class="note">${ordersLoading?'Carregando...':realOrdersSummary?'Nenhum pedido corresponde à busca ou ao mês.':escapeHTML(ordersStatus)}</p>`;
 }
 document.getElementById('ordersSearch').addEventListener('input',renderOrders);
 orderMonth.addEventListener('change',loadRealOrders);
+async function loadOrderPayment(status) {
+ if (!lucraAuth || !status || status.dataset.state) return;
+ status.dataset.state = 'loading';
+ status.textContent = 'Consultando taxas do pagamento...';
+ try {
+  const {data, error} = await lucraAuth.auth.getSession();
+  if (error || !data?.session?.access_token) throw new Error('Sessão indisponível');
+  const response = await fetch(LUCRA_API + '/me/pedidos/' +
+   encodeURIComponent(status.dataset.paymentOrder) + '/pagamento', {
+   headers: {Authorization: 'Bearer ' + data.session.access_token}, cache: 'no-store'
+  });
+  if (!response.ok) throw new Error('Consulta indisponível');
+  const payment = await response.json();
+  const charges = payment.transacoes.flatMap(transaction => transaction.cobrancas_lojista || []);
+  const amounts = charges.map(charge => {
+   const value = charge.valor?.value;
+   return charge.valor?.currency === 'BRL' && value != null && value !== ''
+    ? Number(value) : NaN;
+  });
+  if (!amounts.length || !amounts.every(Number.isFinite)) {
+   status.textContent = 'Taxas indisponíveis na resposta do gateway.';
+  } else {
+   const total = amounts.reduce((sum, value) => sum + value, 0);
+   const partial = payment.transacoes.some(transaction =>
+    ['paid', 'partially_refunded', 'refunded'].includes(transaction.status) &&
+    !Array.isArray(transaction.cobrancas_lojista));
+   status.textContent = 'Taxas do lojista: ' + money(total) + (partial ? ' (parcial)' : '');
+  }
+  status.dataset.state = 'loaded';
+ } catch {
+  delete status.dataset.state;
+  status.textContent = 'Falha ao consultar taxas. Reabra os detalhes para tentar novamente.';
+ }
+}
 document.getElementById('ordersList').addEventListener('click',e=>{
  const btn=e.target.closest('.order-toggle');if(!btn)return;
  const detail=btn.nextElementSibling;
  const open=!detail.classList.toggle('hidden');
  btn.setAttribute('aria-expanded',String(open));
  btn.querySelector('.order-view').textContent=open?'Ocultar detalhes ⌃':'Ver detalhes ⌄';
+ if(open) loadOrderPayment(detail.querySelector('[data-payment-order]'));
 });
 renderOrders();
 const financeMonth=document.getElementById('financeMonth');
