@@ -57,23 +57,23 @@ html.light .auth-screen{background:#eef4f1}html.light .auth-box{background:#fff;
 <div class="card"><div class="order-header-top"><div><h2>Lista de pedidos</h2><p class="sub">Toque em um pedido para consultar seus detalhes.</p></div><span class="muted" style="font-size:12px">Aguardando conexão</span></div><label class="field order-search-label">Buscar pedido ou cliente<input id="ordersSearch" placeholder="Número do pedido ou nome do cliente" autocomplete="off"></label><div id="ordersList" class="orders-list"></div></div>
 </section>
 <section id="finance" class="hidden">
-<div class="card finance-period"><div><h2>Resumo mensal</h2><p class="sub">Selecione o mês para consultar ou atualizar os valores.</p></div><label class="field">Mês de referência<input type="month" id="financeMonth" value="2026-10"></label></div>
+<div class="card finance-period"><div><h2>Resumo mensal</h2><p class="sub">Selecione o mês para consultar ou atualizar os valores.</p></div><label class="field">Mês de referência<input type="month" id="financeMonth"></label><button type="button" class="action" id="refreshFinance">Atualizar</button></div><p class="note" id="financeStatus" role="status"></p>
 <div class="metrics finance-metrics">
 <article class="card kpi"><div class="caption">Faturamento</div><div class="number" id="finRevenue">—</div></article>
-<article class="card kpi"><div class="caption">Custo dos produtos vendidos</div><div class="number" id="finProducts">—</div></article>
+<article class="card kpi"><div class="caption">Resultado dos pedidos</div><div class="number" id="finProducts">—</div></article>
 <article class="card kpi"><div class="caption">Gastos com anúncios</div><div class="number" id="finAds">—</div></article>
-<article class="card kpi"><div class="caption">Custos com frete</div><div class="number" id="finShipping">—</div></article>
+<article class="card kpi"><div class="caption">Frete cobrado no checkout</div><div class="number" id="finShipping">—</div></article>
 <article class="card kpi"><div class="caption">Gastos fixos mensais</div><div class="number" id="finFixed">R$ 0,00</div></article>
 <article class="card kpi"><div class="caption">Outras despesas</div><div class="number" id="finOthers">—</div></article>
-<article class="card kpi"><div class="caption">Lucro estimado</div><div class="number" id="profitDetail">—</div></article>
+<article class="card kpi"><div class="caption">Lucro estimado após despesas</div><div class="number" id="profitDetail">—</div></article>
 <article class="card kpi"><div class="caption">Margem estimada</div><div class="number" id="margin">—</div></article>
 </div>
 <div class="card full"><h2>Gastos com anúncios</h2><p class="sub">Informe o valor <strong>total acumulado</strong> no mês. Ao atualizar, o novo valor substitui o anterior.</p><div class="inline-editor"><label class="field">Total mensal (R$)<input id="adsCost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="saveAds" type="button">Salvar valor</button></div></div>
 <div class="card full"><div class="card-head"><h2>Gastos fixos mensais</h2><span class="muted" style="font-size:12px">Repetem todo mês</span></div><p class="sub">Cadastre uma vez. Os valores passam a valer no mês escolhido e nos próximos; alterações futuras preservam os meses anteriores.</p><div id="fixedList"></div><div class="expense-form"><label class="field">Categoria<input id="fixedCategory" maxlength="70" placeholder="Ex.: Plataforma, aluguel"></label><label class="field">Valor mensal (R$)<input id="fixedValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addFixed" type="button">Adicionar</button></div><p class="note" id="fixedError" role="status"></p></div>
-<div class="card full"><h2>Custos com frete</h2><p class="sub">Será calculado automaticamente somando os valores de frete informados no checkout dos pedidos pagos do mês. Sem preenchimento manual.</p><div class="finance-line"><span>Total do frete no mês</span><strong id="shippingDetail">Aguardando integração</strong></div></div>
+<div class="card full"><h2>Custos com frete</h2><p class="sub">O Lucra usa o frete do checkout para estimar o custo da etiqueta. Esse custo já é descontado no resultado dos pedidos.</p><div class="finance-line"><span>Total do frete no mês</span><strong id="shippingDetail">Aguardando integração</strong></div></div>
 <div class="card full"><div class="card-head"><h2>Outras despesas</h2><span class="muted" style="font-size:12px">Categorias livres</span></div><p class="sub">Crie categorias com qualquer nome. Você poderá editar ou excluir os valores do mês.</p><div class="expense-list" id="expenseList"></div><div class="expense-form"><label class="field">Categoria<input id="expenseCategory" maxlength="70" placeholder="Ex.: Embalagens, aluguel, aplicativos"></label><label class="field">Valor mensal (R$)<input id="expenseValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addExpense" type="button">Adicionar</button></div><p class="note" id="expenseError" role="status"></p></div>
-<div class="card full"><h2>Custo dos produtos vendidos</h2><p class="sub">Campo provisório até a integração dos custos reais dos produtos. Informe o custo total dos itens vendidos no mês.</p><div class="inline-editor"><label class="field">Custo mensal (R$)<input id="monthlyProductCost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="saveProductCost" type="button">Salvar valor</button></div></div>
-<div class="card full"><h2>Resumo financeiro do mês</h2><div id="financeBreakdown"></div><p class="note">Prévia demonstrativa: o faturamento de R$ 231,90 representa dois pedidos de teste sem datas importadas e não pode ser atribuído com segurança a um mês. Por isso, lucro e margem mensais ficam indisponíveis até a conexão dos pedidos com datas. Os custos são armazenados somente neste navegador.</p></div>
+<div class="card full"><h2>Custo dos produtos vendidos</h2><p class="sub">Registro manual para consulta. O resultado dos pedidos usa os custos atuais do catálogo da Nuvemshop.</p><div class="inline-editor"><label class="field">Custo mensal (R$)<input id="monthlyProductCost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="saveProductCost" type="button">Salvar valor</button></div></div>
+<div class="card full"><h2>Resumo financeiro do mês</h2><div id="financeBreakdown"></div><p class="note">O resultado dos pedidos já desconta custo atual das peças, taxas, estornos informados e frete estimado. Despesas lançadas ficam salvas neste navegador.</p></div>
 </section>
 <section id="settings" class="hidden"><div class="card"><h2>Sua conta</h2><p class="sub" id="accountEmail">Conta autenticada</p><button type="button" class="action" data-signout>Sair da conta</button></div><div class="card"><h2>Integrações</h2><p class="sub">Nuvemshop • backend de testes configurado separadamente</p><p class="note">A aba Pedidos consulta a API autenticada. Visão geral, produtos e financeiro ainda usam dados demonstrativos ou armazenados neste navegador.</p></div><div class="card full"><h2>Aparência</h2><button class="action" id="themeBtn" type="button">☼ Tema claro</button></div><div class="card full"><h2>Sobre o LUCRA</h2><p class="note">Versão 0.9 • pedidos reais via Nuvemshop com autorização por usuário. Outras abas ainda demonstrativas.</p></div></section>
 </main></div><nav class="mobile-nav" id="mobileNav"><button data-page="overview" class="active"><svg class="nav-icon"><use href="#ico-overview"/></svg><div>Início</div></button><button data-page="products"><svg class="nav-icon"><use href="#ico-products"/></svg><div>Produtos</div></button><button data-page="orders"><svg class="nav-icon"><use href="#ico-orders"/></svg><div>Pedidos</div></button><button data-page="finance"><svg class="nav-icon"><use href="#ico-finance"/></svg><div>Financeiro</div></button><button data-page="settings"><svg class="nav-icon"><use href="#ico-settings"/></svg><div>Ajustes</div></button></nav></div>
@@ -161,7 +161,7 @@ function renderStockTotals(){const cost=products.reduce((sum,p)=>sum+p.stock*p.c
 renderTopProducts();renderProducts();renderStockTotals();document.getElementById('productSort').addEventListener('change',renderProducts);
 const barData=[25,45,35,70,55,90,65];document.getElementById('bars').innerHTML=barData.map((n,i)=>`<div class="barcol"><div class="bar" style="height:${n}%"></div><span>${['S','T','Q','Q','S','S','D'][i]}</span></div>`).join('');
 const titles={overview:['Visão geral','Acompanhe o desempenho da sua loja.'],products:['Produtos','Consulte seus produtos e acompanhe o estoque.'],orders:['Pedidos','Consulte os pedidos da sua loja.'],finance:['Financeiro','Acompanhe custos e despesas por mês.'],settings:['Configurações','Gerencie as preferências do LUCRA.']};
-function navigate(page){for(const key of Object.keys(titles))document.getElementById(key).classList.toggle('hidden',key!==page);document.getElementById('heading').textContent=titles[page][0];document.getElementById('description').textContent=titles[page][1];document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0);if(page==='orders'&&typeof loadRealOrders==='function')loadRealOrders()}document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));document.getElementById('viewAllProducts').addEventListener('click',()=>{document.getElementById('productSort').value='bestsellers';renderProducts();navigate('products')});
+function navigate(page){for(const key of Object.keys(titles))document.getElementById(key).classList.toggle('hidden',key!==page);document.getElementById('heading').textContent=titles[page][0];document.getElementById('description').textContent=titles[page][1];document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0);if(page==='orders'&&typeof loadRealOrders==='function')loadRealOrders();if(page==='finance')loadFinanceMonth()}document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));document.getElementById('viewAllProducts').addEventListener('click',()=>{document.getElementById('productSort').value='bestsellers';renderProducts();navigate('products')});
 
 // LUCRA 0.9: pedidos reais autenticados, sem dados ficticios de fallback.
 const LUCRA_API='https://lucra-backend.onrender.com';
@@ -366,6 +366,67 @@ document.getElementById('ordersList').addEventListener('click',e=>{
 });
 renderOrders();
 const financeMonth=document.getElementById('financeMonth');
+financeMonth.value=orderMonth.options[0].value;
+let financeSummary=null;
+let financeRequest=0;
+let financeStatus='Aguardando consulta.';
+
+async function loadFinanceMonth(){
+ const request=++financeRequest;
+ const month=financeMonth.value;
+ financeSummary=null;
+ financeStatus=month?'Consultando os pedidos do mês...':'Selecione um mês.';
+ renderFinanceTotals();
+ if(!month)return;
+ try{
+  const {data,error}=await lucraAuth.auth.getSession();
+  if(error||!data?.session?.access_token)throw new Error('Faça login novamente.');
+  if(request!==financeRequest)return;
+  const response=await fetch(LUCRA_API+'/me/pedidos?mes='+encodeURIComponent(month),{
+   headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'
+  });
+  if(!response.ok)throw new Error('Não foi possível consultar os pedidos.');
+  const result=await response.json();
+  if(request!==financeRequest)return;
+  financeSummary=result;
+  financeStatus=coverageLabel(result);
+ }catch(error){
+  if(request!==financeRequest)return;
+  financeStatus=error.message||'Falha na consulta. Clique em Atualizar para tentar novamente.';
+ }
+ renderFinanceTotals();
+}
+
+function renderFinanceTotals(){
+ const f=currentFinance();
+ const ads=f.ads==null?null:Number(f.ads);
+ const fixed=activeFixed(financeMonth.value).reduce((sum,item)=>sum+Number(item.version.amount),0);
+ const other=f.expenses.reduce((sum,item)=>sum+Number(item.amount),0);
+ const result=financeSummary?.lucro_estimado??null;
+ const revenue=financeSummary?.faturamento??null;
+ const shipping=financeSummary?.frete_total??null;
+ const net=result===null?null:result-(ads??0)-fixed-other;
+ const margin=net!==null&&revenue>0&&ads!==null&&financeSummary.pedidos_pendentes===0
+  ? new Intl.NumberFormat('pt-BR',{style:'percent',maximumFractionDigits:1}).format(net/revenue) : '—';
+ const format=value=>value===null?'—':money(value);
+ const metric=(id,value)=>document.getElementById(id).textContent=value;
+ metric('finRevenue',format(revenue));
+ metric('finProducts',format(result));
+ metric('finAds',format(ads));
+ metric('finShipping',format(shipping));
+ metric('shippingDetail',format(shipping));
+ metric('finFixed',format(fixed));
+ metric('finOthers',format(other));
+ metric('profitDetail',format(net));
+ metric('margin',margin);
+ metric('financeStatus',financeStatus+(result!==null&&ads===null?' · Anúncios ainda sem valor lançado.':''));
+ const lines=[['Resultado dos pedidos',format(result)],['Anúncios',format(ads)],
+  ['Gastos fixos',format(fixed)],['Outras despesas',format(other)],
+  ['Lucro estimado após despesas lançadas',format(net)]];
+ document.getElementById('financeBreakdown').innerHTML=lines.map(([label,value])=>
+  '<div class="finance-line"><span>'+label+'</span><strong>'+value+'</strong></div>').join('');
+}
+
 const finKey='lucra_finance_v05';let financeData={};try{financeData=JSON.parse(localStorage.getItem(finKey)||'{}')||{}}catch(e){financeData={}}
 const fixedKey='lucra_fixed_v06';let fixedData=[];try{fixedData=JSON.parse(localStorage.getItem(fixedKey)||'[]')||[]}catch(e){fixedData=[]}
 const validMoney=v=>v!==''&&Number.isFinite(Number(v))&&Number(v)>=0;
@@ -377,10 +438,8 @@ function activeFixed(month){return fixedData.map((item,i)=>({...item,index:i,ver
 function renderFinance(){const f=currentFinance(),month=financeMonth.value;
 document.getElementById('adsCost').value=f.ads??'';
 document.getElementById('monthlyProductCost').value=f.products??'';
-const ads=f.ads===null?null:Number(f.ads),pc=f.products===null?null:Number(f.products),other=f.expenses.reduce((n,e)=>n+Number(e.amount),0),active=activeFixed(month),fixed=active.reduce((n,e)=>n+Number(e.version.amount),0);
-document.getElementById('finRevenue').textContent='—';document.getElementById('finProducts').textContent=pc===null?'—':money(pc);document.getElementById('finAds').textContent=ads===null?'—':money(ads);document.getElementById('finShipping').textContent='—';document.getElementById('finFixed').textContent=money(fixed);document.getElementById('finOthers').textContent=money(other);document.getElementById('profitDetail').textContent='—';document.getElementById('margin').textContent='—';document.getElementById('profit').textContent='—';
-document.getElementById('financialSummary').innerHTML='<p class="note">O resultado mensal estará disponível após sincronizar os pedidos com suas datas.</p>';
-document.getElementById('financeBreakdown').innerHTML=`<div class="finance-line"><span>Faturamento do mês</span><strong>—</strong></div><div class="finance-line"><span>Custo dos produtos vendidos</span><strong>${pc===null?'Não informado':money(pc)}</strong></div><div class="finance-line"><span>Gastos com anúncios</span><strong>${ads===null?'Não informado':money(ads)}</strong></div><div class="finance-line"><span>Custos com frete</span><strong>Aguardando integração</strong></div><div class="finance-line"><span>Gastos fixos mensais</span><strong>${money(fixed)}</strong></div><div class="finance-line"><span>Outras despesas</span><strong>${money(other)}</strong></div><div class="finance-line finance-total"><span>Lucro estimado</span><strong>Indisponível</strong></div>`;
+const active=activeFixed(month);
+renderFinanceTotals();
 document.getElementById('fixedList').innerHTML=active.length?active.map(e=>`<div class="expense-item"><div class="expense-title">${escapeHTML(e.category)}<small>${money(e.version.amount)} / mês</small></div><div class="expense-actions"><button type="button" data-fixed-edit="${e.index}">Editar</button><button type="button" data-fixed-remove="${e.index}">Excluir</button></div></div>`).join(''):'<p class="note">Nenhum gasto fixo ativo neste mês.</p>';
 document.getElementById('expenseList').innerHTML=f.expenses.length?f.expenses.map((e,i)=>`<div class="expense-item"><div class="expense-title">${escapeHTML(e.category)}<small>${money(e.amount)}</small></div><div class="expense-actions"><button type="button" data-edit="${i}">Editar</button><button type="button" data-remove="${i}">Excluir</button></div></div>`).join(''):'<p class="note">Nenhuma outra despesa cadastrada neste mês.</p>';
 }
@@ -393,7 +452,9 @@ else{const c=prompt('Categoria:',item.category);if(c===null)return;if(!c.trim())
 persistFixed();renderFinance()});
 document.getElementById('addExpense').addEventListener('click',()=>{const c=document.getElementById('expenseCategory').value.trim(),v=document.getElementById('expenseValue').value,err=document.getElementById('expenseError');if(!c||!validMoney(v)){err.textContent='Informe uma categoria e um valor válido.';return}currentFinance().expenses.push({category:c,amount:Number(v)});persistFinance();document.getElementById('expenseCategory').value='';document.getElementById('expenseValue').value='';err.textContent='';renderFinance()});
 document.getElementById('expenseList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=currentFinance();if(b.dataset.remove!==undefined){f.expenses.splice(Number(b.dataset.remove),1);persistFinance();renderFinance()}else if(b.dataset.edit!==undefined){const item=f.expenses[Number(b.dataset.edit)];const name=prompt('Categoria:',item.category);if(name===null)return;const trimmed=name.trim();if(!trimmed){alert('A categoria não pode ficar vazia.');return}const amount=prompt('Valor mensal (R$):',String(item.amount));if(amount===null)return;const normalized=amount.trim().replace(',','.');if(!validMoney(normalized)){alert('Informe um valor válido.');return}item.category=trimmed;item.amount=Number(normalized);persistFinance();renderFinance()}});
-financeMonth.addEventListener('change',()=>{if(financeMonth.value)renderFinance()});renderFinance();
+financeMonth.addEventListener('change',()=>{renderFinance();loadFinanceMonth()});
+document.getElementById('refreshFinance').addEventListener('click',loadFinanceMonth);
+renderFinance();
 document.getElementById('period').addEventListener('change',e=>{const label=e.target.value==='all'?'Todo o período':e.target.value==='7'?'Últimos 7 dias':'Últimos 30 dias';document.querySelector('#overview .kpi .hint').textContent='Receita demonstrativa • '+label;});
 let light=false;try{light=localStorage.getItem('lucra_theme')==='light'}catch(e){}function applyTheme(){document.documentElement.classList.toggle('light',light);document.getElementById('themeBtn').textContent=light?'☾ Tema escuro':'☼ Tema claro'}applyTheme();document.getElementById('themeBtn').addEventListener('click',()=>{light=!light;applyTheme();try{localStorage.setItem('lucra_theme',light?'light':'dark')}catch(e){}});
 const demoRevenue=231.9;const goalEditor=document.getElementById('goalEditor');const goalInput=document.getElementById('goalInput');let goalValue=0;try{goalValue=Math.max(0,Number(localStorage.getItem('lucra_goal')||0))||0}catch(e){}
@@ -1513,6 +1574,10 @@ html.light .cost-warning {
             if (user !== dashboardUser ||
                 event === 'SIGNED_OUT') {
 
+                financeRequest++;
+                financeSummary = null;
+                financeStatus = 'Aguardando consulta.';
+                renderFinanceTotals();
                 dashboardRequest++;
                 dashboard = null;
                 rankingCatalog = null;
@@ -1541,7 +1606,7 @@ html.light .cost-warning {
 
     if (settingsNotes[0]) {
         settingsNotes[0].textContent =
-            'Dashboard, pedidos e produtos integrados à Nuvemshop. Financeiro em desenvolvimento.';
+            'Dashboard, pedidos, produtos e resumo financeiro integrados à Nuvemshop.';
     }
 
     if (settingsNotes[1]) {
