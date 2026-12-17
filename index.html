@@ -1056,6 +1056,47 @@ html.light .cost-warning {
         }
     }
 
+    let rankingCatalog = null;
+
+    async function loadRankingImages(user, catalog) {
+        try {
+            const {data, error} = await lucraAuth.auth.getSession();
+            const session = data?.session;
+            if (error || session?.user?.id !== user || !session.access_token) return;
+
+            const response = await fetch(LUCRA_API + '/me/produtos', {
+                headers: {
+                    Authorization: 'Bearer ' + session.access_token,
+                    Accept: 'application/json'
+                },
+                cache: 'no-store'
+            });
+            if (!response.ok) return;
+
+            const payload = await response.json();
+            if (rankingCatalog !== catalog || dashboardUser !== user ||
+                !Array.isArray(payload.produtos)) return;
+
+            catalog.images = new Map(payload.produtos.map(product => [
+                String(product.id), product.imagem
+            ]));
+            renderRanking();
+        } catch {
+            // O ranking continua disponível quando o catálogo falha.
+        } finally {
+            if (rankingCatalog === catalog && !catalog.images) rankingCatalog = null;
+        }
+    }
+
+    function rankingImage(value) {
+        try {
+            const url = new URL(value);
+            return url.protocol === 'https:' ? escapeHTML(url.href) : '';
+        } catch {
+            return '';
+        }
+    }
+
     function renderRanking() {
         const items =
             dashboard?.produtos_mais_vendidos || [];
@@ -1066,12 +1107,20 @@ html.light .cost-warning {
             .querySelector('.sub').textContent =
                 'Top 3 por quantidade vendida';
 
+        if (items.length && dashboardUser && rankingCatalog?.user !== dashboardUser) {
+            rankingCatalog = {user: dashboardUser, images: null};
+            loadRankingImages(dashboardUser, rankingCatalog);
+        }
+
+        const images = rankingCatalog?.user === dashboardUser ? rankingCatalog?.images : null;
         container.innerHTML = items.length
-            ? items.slice(0, 3).map((p, i) => `
+            ? items.slice(0, 3).map((p, i) => {
+                const image = rankingImage(images?.get(String(p.produto_id)));
+                return `
                 <div class="product">
-                    <div class="photo"
-                        style="font-size:19px">
-                        #${i + 1}
+                    <div class="photo" style="font-size:19px">
+                        ${image ? `<img class="catalog-photo" src="${image}"
+                            loading="lazy" referrerpolicy="no-referrer" alt="">` : '#' + (i + 1)}
                     </div>
                     <div class="pinfo">
                         <div class="pname">
@@ -1087,8 +1136,17 @@ html.light .cost-warning {
                         <small>vendidas</small>
                     </div>
                 </div>
-            `).join('')
+            `;
+            }).join('')
             : '<p class="note">Nenhuma venda disponível.</p>';
+
+        container.querySelectorAll('.photo img').forEach((image) => {
+            const photo = image.parentElement;
+            const rank = Array.from(container.children).indexOf(photo.parentElement) + 1;
+            const showRank = () => { photo.textContent = '#' + rank; };
+            image.addEventListener('error', showRank, {once: true});
+            if (image.complete && image.naturalWidth === 0) showRank();
+        });
     }
 
     function renderFinancialSummary() {
@@ -1358,6 +1416,7 @@ html.light .cost-warning {
 
                 dashboardRequest++;
                 dashboard = null;
+                rankingCatalog = null;
                 dashboardUser = user;
 
                 dashboardStatus =
