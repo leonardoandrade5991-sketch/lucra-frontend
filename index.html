@@ -345,19 +345,6 @@ async function loadOrderPayment(status) {
   status.textContent = Number.isFinite(fees)
    ? 'Taxas do lojista: ' + money(fees / 100)
    : (payment.pendencia_pagamento || 'Taxas indisponíveis na resposta da Nuvemshop.');
-  if (payment.pendencia_pagamento && payment.gateway !== undefined) {
-   const methods = payment.transacoes.map(t => [
-    t.meio || 'sem tipo', t.tipo_meio || 'sem subtipo',
-    t.tem_provedor ? 'com provedor' : 'sem provedor',
-    t.tem_referencia_externa ? 'com referência externa' : 'sem referência externa',
-    t.capturado?.value ?? 'sem valor',
-    t.cobrancas_lojista?.map(c => c.tipo).join(', ') || 'sem taxas'
-   ].join(' / '));
-   status.textContent += ' · Origem: ' + (payment.gateway || 'não informada') +
-    ' / ' + (payment.gateway_nome || 'sem nome') +
-    ' · Pago na Nuvemshop: ' + (payment.total_pago_nuvemshop ?? 'indisponível') +
-    (methods.length ? ' · Transações: ' + methods.join(' | ') : '');
-  }
   status.dataset.state = 'loaded';
   await renderOrderProfit(status, data.session, received, fees, payment.pendencia_pagamento);
  } catch {
