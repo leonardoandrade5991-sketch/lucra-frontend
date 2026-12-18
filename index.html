@@ -182,8 +182,8 @@ const ordersSnapshotPrefix='lucra:orders:session:v1:';
 const ordersBadge=document.querySelector('#orders .order-header-top .muted');
 function orderDetailLine(label,value){return `<div class="order-detail-line"><span>${label}</span><strong>${value}</strong></div>`}
 function setOrdersBadge(label){if(ordersBadge)ordersBadge.textContent=label}
-function clearRealOrders(){
- try{
+function clearRealOrders(purgeSnapshots=true){
+ if(purgeSnapshots)try{
   for(let i=sessionStorage.length-1;i>=0;i--){
    const key=sessionStorage.key(i);
    if(key?.startsWith(ordersSnapshotPrefix))sessionStorage.removeItem(key);
@@ -1656,7 +1656,7 @@ html.light .cost-warning {
             if (user !== dashboardUser ||
                 event === 'SIGNED_OUT') {
 
-                clearRealOrders();
+                clearRealOrders(event === 'SIGNED_OUT' || dashboardUser != null);
                 financeRequest++;
                 financeSummary = null;
                 financeStatus = 'Aguardando consulta.';
