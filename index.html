@@ -28,6 +28,45 @@ html.light{color:#17212b;background:#f5f7f8}html.light .sidebar,html.light .mobi
 .auth-signout{border:1px solid #41494d;background:transparent;border-radius:9px;color:#a9e8c6;padding:9px 12px;font-size:12px;margin:12px}
 html.light .auth-screen{background:#eef4f1}html.light .auth-box{background:#fff;border-color:#dce3e7}html.light .auth-field input{background:#fff;color:#17212b;border-color:#ccd5d9}html.light .auth-intro{color:#66737d}
 @media(max-width:650px){.auth-box{padding:24px}.auth-screen{padding:15px}body.auth-ready #lucraApp{display:block}}
+
+/* LUCRA - Navegação flutuante e indicadores mobile */
+@media (max-width:650px){
+  #overview > .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #overview > .metrics > .kpi:first-child,
+  #overview > .metrics > .kpi:last-child{grid-column:1/-1}
+  #overview > .metrics > .kpi .number{font-size:clamp(18px,5.7vw,23px);overflow-wrap:anywhere}
+  #overview > .metrics > .kpi:first-child .number,
+  #overview > .metrics > .kpi:last-child .number{font-size:clamp(23px,6.6vw,29px)}
+  .main{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
+  .mobile-nav{
+    left:max(15px,env(safe-area-inset-left,0px));
+    right:max(15px,env(safe-area-inset-right,0px));
+    bottom:calc(14px + env(safe-area-inset-bottom,0px));
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:2px;
+    padding:5px;
+    border:1px solid #41494f;
+    border-radius:999px;
+    background:#171b1ef5;
+    box-shadow:0 8px 24px #0007;
+  }
+  .mobile-nav button{
+    min-width:0;
+    min-height:49px;
+    padding:7px 1px;
+    gap:4px;
+    border-radius:999px;
+    font-size:clamp(9px,2.6vw,11px);
+    line-height:1.15;
+    white-space:nowrap;
+    transition:background-color .15s,color .15s;
+  }
+  .mobile-nav button.active{background:#19382b;color:#64d5a3}
+  .mobile-nav button:focus-visible{outline:2px solid #64d5a3;outline-offset:1px}
+  html.light .mobile-nav{background:#fffffff5;box-shadow:0 8px 24px #17212b22}
+  html.light .mobile-nav button.active{background:#e7f5ed;color:#137d55}
+}
 </style>
 </head>
 <body>
