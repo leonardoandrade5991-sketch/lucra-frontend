@@ -52,7 +52,7 @@ html.light .auth-screen{background:#eef4f1}html.light .auth-box{background:#fff;
 <div class="columns"><article class="card"><div class="card-head"><h2>Produtos mais vendidos</h2><button class="link-action" id="viewAllProducts" type="button">Ver todos →</button></div><div class="sub">Top 3 • dados demonstrativos</div><div id="topProducts"></div></article><article class="card"><h2>Resumo financeiro</h2><div class="sub">Simulação com os custos informados</div><div id="financialSummary"></div></article></div></section>
 <section id="products" class="hidden"><div class="metrics stock-metrics"><article class="card kpi"><div class="caption">Valor em estoque</div><div class="number" id="stockCostTotal">—</div><div class="hint">Custo das unidades disponíveis</div></article><article class="card kpi"><div class="caption">Potencial de vendas</div><div class="number" id="stockSalesTotal">—</div><div class="hint">Receita bruta potencial</div></article><p id="stockWarnings" class="cost-warning hidden" role="status"></p></div><article class="card"><div class="card-head"><h2>Todos os produtos</h2><select class="select product-filter" id="productSort" aria-label="Ordenar produtos"><option value="bestsellers">Mais vendidos</option><option value="stock-desc">Maior estoque</option><option value="stock-asc">Menor estoque</option></select></div><p class="sub">Estoque somado entre tamanhos e variações de cada produto.</p><div id="allProducts"></div><p class="demo-notice">Produtos, estoques e preços ilustrativos. A sincronização automática com a Nuvemshop será adicionada depois.</p></article></section>
 <section id="orders" class="hidden">
-<div class="card order-header"><div class="order-header-top"><div><h2>Análise de pedidos</h2><p class="sub">Indicadores do mês selecionado</p></div><label class="field">Mês<select id="ordersMonth" aria-label="Mês dos pedidos"></select></label></div>
+<div class="card order-header"><div class="order-header-top"><div><h2>Análise de pedidos</h2><p class="sub">Indicadores do mês selecionado</p></div><label class="field">Mês<select id="ordersMonth" aria-label="Mês dos pedidos"></select></label><button type="button" class="action" id="refreshOrders">Atualizar</button></div>
 <div class="order-metrics"><div class="order-stat"><span>Ticket médio</span><strong id="ordTicket">—</strong></div><div class="order-stat"><span>Itens por pedido</span><strong id="ordItems">—</strong></div><div class="order-stat"><span>Frete médio</span><strong id="ordShipping">—</strong></div><div class="order-stat"><span>Lucro médio</span><strong id="ordProfit">—</strong></div></div><p class="note" id="ordersNote">Aguardando a sincronização dos pedidos com datas e detalhes.</p><ul class="note hidden" id="ordersPending"></ul></div>
 <div class="card"><div class="order-header-top"><div><h2>Lista de pedidos</h2><p class="sub">Toque em um pedido para consultar seus detalhes.</p></div><span class="muted" style="font-size:12px">Aguardando conexão</span></div><label class="field order-search-label">Buscar pedido ou cliente<input id="ordersSearch" placeholder="Número do pedido ou nome do cliente" autocomplete="off"></label><div id="ordersList" class="orders-list"></div></div>
 </section>
@@ -181,24 +181,29 @@ const ordersBadge=document.querySelector('#orders .order-header-top .muted');
 function orderDetailLine(label,value){return `<div class="order-detail-line"><span>${label}</span><strong>${value}</strong></div>`}
 function setOrdersBadge(label){if(ordersBadge)ordersBadge.textContent=label}
 function clearRealOrders(){orderCostCatalog=null;ordersRequest++;realOrders=[];realOrdersSummary=null;ordersLoadedKey='';ordersLoading=false;ordersStatus='Faça login para consultar seus pedidos.';setOrdersBadge('Não conectado');renderOrders()}
-async function loadRealOrders(){
+async function loadRealOrders(force=false){
  if(!lucraAuth)return;
  const month=orderMonth.value;
  const {data,error}=await lucraAuth.auth.getSession();
+ if(orderMonth.value!==month)return;
  if(error||!data?.session?.access_token){clearRealOrders();return}
  const token=data.session.access_token;
  const key=data.session.user.id+':'+month;
- if(ordersLoading&&ordersLoadedKey===key)return;
+ if(ordersLoadedKey===key&&(ordersLoading||(!force&&realOrdersSummary)))return;
+ if(ordersLoadedKey!==key){realOrders=[];realOrdersSummary=null;}
  ordersLoadedKey=key;
  const request=++ordersRequest;
- ordersLoading=true;ordersStatus='Consultando pedidos da Nuvemshop...';realOrders=[];realOrdersSummary=null;
- setOrdersBadge('Carregando...');renderOrders();
+ ordersLoading=true;
+ ordersStatus=realOrdersSummary?'Atualizando pedidos da Nuvemshop...':'Consultando pedidos da Nuvemshop...';
+ setOrdersBadge(realOrdersSummary?'Atualizando...':'Carregando...');renderOrders();
  try{
   const response=await fetch(`${LUCRA_API}/me/pedidos?mes=${encodeURIComponent(month)}`,{
    headers:{Authorization:`Bearer ${token}`,Accept:'application/json'},cache:'no-store'
   });
   let payload={};
   try{payload=await response.json()}catch(_e){}
+  if(request!==ordersRequest)return;
+  if(response.status===401||response.status===403){clearRealOrders();return;}
   if(!response.ok){
    const message=typeof payload.detail==='string'?payload.detail:`Erro HTTP ${response.status}`;
    throw new Error(message);
@@ -254,7 +259,8 @@ function renderOrders(){
  }).join(''):`<p class="note">${ordersLoading?'Carregando...':realOrdersSummary?'Nenhum pedido corresponde à busca ou ao mês.':escapeHTML(ordersStatus)}</p>`;
 }
 document.getElementById('ordersSearch').addEventListener('input',renderOrders);
-orderMonth.addEventListener('change',loadRealOrders);
+orderMonth.addEventListener('change',()=>loadRealOrders());
+document.getElementById('refreshOrders').addEventListener('click',()=>loadRealOrders(true));
 let orderCostCatalog = null;
 
 async function loadOrderCosts(session) {
@@ -811,15 +817,13 @@ html.light .cost-warning {
         renderCatalog();
     }
 
-    async function loadCatalog() {
-        if (!lucraAuth) return;
+    async function loadCatalog(force = false) {
+        if (!lucraAuth || loading || (!force && summary)) return;
 
         const currentRequest = ++requestId;
 
         loading = true;
-        catalog = [];
-        summary = null;
-        status = 'Consultando produtos da Nuvemshop...';
+        status = summary ? 'Atualizando produtos da Nuvemshop...' : 'Consultando produtos da Nuvemshop...';
         renderCatalog();
 
         try {
@@ -892,16 +896,17 @@ html.light .cost-warning {
         .addEventListener('input', renderCatalog);
 
     document.getElementById('catalogRefresh')
-        .addEventListener('click', loadCatalog);
+        .addEventListener('click', () => loadCatalog(true));
 
     document.querySelectorAll('[data-page="products"]')
         .forEach(button =>
-            button.addEventListener('click', loadCatalog)
+            button.addEventListener('click', () => loadCatalog())
         );
 
     document.getElementById('viewAllProducts')
         .addEventListener('click', () => {
             sort.value = 'name';
+            renderCatalog();
             loadCatalog();
         });
 
@@ -1615,6 +1620,7 @@ html.light .cost-warning {
             if (user !== dashboardUser ||
                 event === 'SIGNED_OUT') {
 
+                clearRealOrders();
                 financeRequest++;
                 financeSummary = null;
                 financeStatus = 'Aguardando consulta.';
