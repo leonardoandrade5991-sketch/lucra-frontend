@@ -255,7 +255,7 @@ function renderOrders(){
   const customer=escapeHTML(o.cliente||'Cliente não informado');
   const items=Array.isArray(o.produtos)?o.produtos:[];
   const lines=items.map(p=>orderDetailLine(escapeHTML(p.nome||'Produto')+' × '+Number(p.quantidade||0),money(p.preco_unitario||0)+' / un.')).join('');
-  return `<div class="order-entry"><button type="button" class="order-toggle" aria-expanded="false"><div class="order-top"><strong>Pedido #${number}</strong><span class="pill">${o.status_pagamento==='partially_refunded'?'Estorno parcial':'Pago'}</span></div><div class="order-name">${customer}</div><div class="order-values"><div><small>Valor pago</small><b>${(o.valor_pago == null ? '—' : money(o.valor_pago))}</b></div><div><small>Custo produtos</small><b>Pendente</b></div><div><small>Lucro do pedido</small><b>Pendente</b></div></div><div class="order-view">Ver detalhes ⌄</div></button><div class="order-details hidden"><h3>Detalhes do pedido #${number}</h3>${orderDetailLine('Cliente',customer)}${orderDetailLine('Data',escapeHTML(o.data||'—'))}${orderDetailLine('Itens',String(o.quantidade_itens??0))}${lines}${orderDetailLine('Valor pago',(o.valor_pago == null ? '—' : money(o.valor_pago)))}${orderDetailLine('Frete cobrado no checkout',money(o.frete_checkout||0))}${orderDetailLine('Desconto (informativo)',money(o.desconto||0))}<p class="order-demo-note" data-payment-order="${escapeHTML(o.id)}" role="status">Abra os detalhes para consultar as taxas do pagamento.</p><p class="order-demo-note" data-order-profit role="status"></p><p class="order-demo-note">Dados reais da Nuvemshop. O lucro será calculado após configurar custos e taxas.</p></div></div>`;
+  return `<div class="order-entry"><button type="button" class="order-toggle" aria-expanded="false"><div class="order-top"><strong>Pedido #${number}</strong><span class="pill">${o.status_pagamento==='partially_refunded'?'Estorno parcial':'Pago'}</span></div><div class="order-name">${customer}</div><div class="order-values"><div><small>Valor pago</small><b>${(o.valor_pago == null ? '—' : money(o.valor_pago))}</b></div><div><small>Custo produtos</small><b data-order-cost>—</b></div><div><small>Lucro do pedido</small><b data-order-result>—</b></div></div><div class="order-view">Ver detalhes ⌄</div></button><div class="order-details hidden"><h3>Detalhes do pedido #${number}</h3>${orderDetailLine('Cliente',customer)}${orderDetailLine('Data',escapeHTML(o.data||'—'))}${orderDetailLine('Itens',String(o.quantidade_itens??0))}${lines}${orderDetailLine('Valor pago',(o.valor_pago == null ? '—' : money(o.valor_pago)))}${orderDetailLine('Frete cobrado no checkout',money(o.frete_checkout||0))}${orderDetailLine('Desconto (informativo)',money(o.desconto||0))}<p class="order-demo-note" data-payment-order="${escapeHTML(o.id)}" role="status">Abra os detalhes para consultar as taxas do pagamento.</p><p class="order-demo-note" data-order-profit role="status"></p><p class="order-demo-note">Dados da Nuvemshop.</p></div></div>`;
  }).join(''):`<p class="note">${ordersLoading?'Carregando...':realOrdersSummary?'Nenhum pedido corresponde à busca ou ao mês.':escapeHTML(ordersStatus)}</p>`;
 }
 document.getElementById('ordersSearch').addEventListener('input',renderOrders);
@@ -291,12 +291,16 @@ async function loadOrderCosts(session) {
 
 async function renderOrderProfit(status, session, received, feeCents, reason) {
  const summary = status.parentElement.querySelector('[data-order-profit]');
+ const card = status.closest('.order-entry');
+ const resultLabel = card.querySelector('[data-order-result]');
  const order = realOrders.find(item => String(item.id) === status.dataset.paymentOrder);
  if (!Number.isFinite(received) || !Number.isFinite(feeCents)) {
+  resultLabel.textContent = 'Pendente';
   summary.textContent = 'Estimativa pendente: ' + (reason || 'valores de pagamento ou taxas incompletos.');
   return;
  }
  if (!order?.produtos?.length) {
+  resultLabel.textContent = 'Pendente';
   summary.textContent = 'Estimativa pendente: itens do pedido indisponíveis.';
   return;
  }
@@ -311,17 +315,22 @@ async function renderOrderProfit(status, session, received, feeCents, reason) {
  }
  const itemCosts = order.produtos.map(item => costs.get(String(item.variante_id)) * item.quantidade);
  if (!itemCosts.every(Number.isFinite)) {
+  resultLabel.textContent = 'Pendente';
   summary.textContent = 'Estimativa pendente: há variantes sem custo no catálogo.';
   return;
  }
  const cost = itemCosts.reduce((sum, value) => sum + value, 0);
+ card.querySelector('[data-order-cost]').textContent = money(cost / 100);
  const shipping = order.frete_estimado_etiqueta;
  if (shipping == null || !Number.isFinite(Number(shipping))) {
+  resultLabel.textContent = 'Pendente';
   summary.textContent = 'Estimativa pendente: frete do checkout indisponível.';
   return;
  }
  const shippingCents = Math.round(Number(shipping) * 100);
- summary.textContent = 'Resultado estimado do pedido: ' + money((received - feeCents - cost - shippingCents) / 100) +
+ const result = money((received - feeCents - cost - shippingCents) / 100);
+ resultLabel.textContent = result;
+ summary.textContent = 'Resultado estimado do pedido: ' + result +
   '. Custo atual das peças: ' + money(cost / 100) +
   '. Custo estimado de envio: ' + money(shippingCents / 100) +
   ' (frete do checkout). Antes das despesas externas.';
