@@ -30,6 +30,22 @@ html.light .auth-screen{background:#eef4f1}html.light .auth-box{background:#fff;
 @media(max-width:650px){.auth-box{padding:24px}.auth-screen{padding:15px}body.auth-ready #lucraApp{display:block}}
 
 /* LUCRA - Top 10 de produtos com rolagem própria */
+#topProducts .ranking-entry{margin:0}
+#topProducts summary.product{cursor:pointer;list-style:none}
+#topProducts summary.product::-webkit-details-marker{display:none}
+#topProducts summary.product:focus-visible{outline:2px solid #64d5a3;outline-offset:-2px;border-radius:8px}
+#topProducts .ranking-chevron{display:block;font-size:15px;line-height:1;color:#a5aeb8;margin-top:4px;transition:transform .15s}
+#topProducts .ranking-entry[open] .ranking-chevron{transform:rotate(180deg)}
+#topProducts .ranking-variants{padding:5px 8px 12px 12px;border-left:2px solid #344c40;margin:0 0 8px 8px}
+#topProducts .ranking-variants-title{margin:0 0 6px;font-weight:650;font-size:12px;color:#9ba5af}
+#topProducts .ranking-variant-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #30353a;font-size:12px}
+#topProducts .ranking-variant-line:last-child{border-bottom:0}
+#topProducts .ranking-variant-line>span{min-width:0;overflow-wrap:anywhere}
+#topProducts .ranking-variant-line>strong{flex-shrink:0;font-variant-numeric:tabular-nums;text-align:right}
+#topProducts .ranking-variant-line small{display:block;color:#9ba5af;font-weight:400;margin-top:3px}
+html.light #topProducts .ranking-variants{border-left-color:#a9cfbb}
+html.light #topProducts .ranking-variant-line{border-color:#e6e9eb}
+html.light #topProducts .ranking-variants-title,html.light #topProducts .ranking-variant-line small{color:#65727d}
 #topProducts{
   --rank-row-height:104px;
   max-height:calc(4 * var(--rank-row-height));
@@ -1436,6 +1452,9 @@ html.light .cost-warning {
             catalog.images = new Map(payload.produtos.map(product => [
                 String(product.id), product.imagem
             ]));
+            catalog.names = new Map(payload.produtos.map(product => [
+                String(product.id), product.nome
+            ]));
             renderRanking();
         } catch {
             // O ranking continua disponível quando o catálogo falha.
@@ -1463,26 +1482,38 @@ html.light .cost-warning {
             .querySelector('.sub').textContent =
                 'Top 10 por quantidade vendida';
 
-        if (items.length && dashboardUser && rankingCatalog?.user !== dashboardUser) {
+        if (items.some(p => !Object.hasOwn(p, 'imagem')) && dashboardUser && rankingCatalog?.user !== dashboardUser) {
             rankingCatalog = {user: dashboardUser, images: null};
             loadRankingImages(dashboardUser, rankingCatalog);
         }
 
         const images = rankingCatalog?.user === dashboardUser ? rankingCatalog?.images : null;
+        const names = rankingCatalog?.user === dashboardUser ? rankingCatalog?.names : null;
         const previousScroll = container.scrollTop;
+        const opened = new Set(Array.from(container.querySelectorAll('details[open]'), el => el.dataset.rankKey));
         container.innerHTML = items.length
             ? items.slice(0, 10).map((p, i) => {
-                const image = rankingImage(images?.get(String(p.produto_id)));
+                const image = rankingImage(p.imagem || images?.get(String(p.produto_id)));
+                const name = names?.get(String(p.produto_id)) || p.nome;
+                const key = String(p.produto_id ?? ('sem-id-' + i + '-' + name));
+                const variations = Array.isArray(p.variacoes) ? p.variacoes : [];
+                const detail = variations.length
+                    ? variations.map(v => `<div class="ranking-variant-line">
+                        <span>${escapeHTML(v.nome)}</span>
+                        <strong>${Number(v.quantidade_vendida)} vendida(s)<small>${money(v.valor_bruto)}</small></strong>
+                    </div>`).join('')
+                    : '<p class="note">Atualize os dados para consultar as variações vendidas.</p>';
                 return `
-                <div class="product">
+                <details class="ranking-entry" data-rank-key="${escapeHTML(key)}" ${opened.has(key) ? 'open' : ''}>
+                <summary class="product" aria-label="${escapeHTML(name)} — ${Number(p.quantidade_vendida)} vendidas; ver variações">
                     <span class="rank-position" data-rank="${i + 1}">${i + 1}º</span>
                     <div class="photo" style="font-size:19px">
                         ${image ? `<img class="catalog-photo" src="${image}"
                             loading="lazy" referrerpolicy="no-referrer" alt="">` : '—'}
                     </div>
                     <div class="pinfo">
-                        <div class="pname" title="${escapeHTML(p.nome)}">
-                            ${escapeHTML(p.nome)}
+                        <div class="pname" title="${escapeHTML(name)}">
+                            ${escapeHTML(name)}
                         </div>
                         <div class="prevenue">
                             Valor bruto:
@@ -1492,8 +1523,14 @@ html.light .cost-warning {
                     <div class="qty">
                         ${Number(p.quantidade_vendida)}
                         <small>vendidas</small>
+                        <span class="ranking-chevron" aria-hidden="true">⌄</span>
                     </div>
+                </summary>
+                <div class="ranking-variants">
+                    <p class="ranking-variants-title">Vendas por variação</p>
+                    ${detail}
                 </div>
+                </details>
             `;
             }).join('')
             : '<p class="note">Nenhuma venda disponível.</p>';
