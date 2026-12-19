@@ -66,6 +66,26 @@ html.light .auth-screen{background:#eef4f1}html.light .auth-box{background:#fff;
   .mobile-nav button:focus-visible{outline:2px solid #64d5a3;outline-offset:1px}
   html.light .mobile-nav{background:#fffffff5;box-shadow:0 8px 24px #17212b22}
   html.light .mobile-nav button.active{background:#e7f5ed;color:#137d55}
+
+  /* Vidro fosco: desfoca só o conteúdo atrás do menu. */
+  @supports ((backdrop-filter:blur(18px)) or (-webkit-backdrop-filter:blur(18px))){
+    .mobile-nav{
+      background:rgba(23,27,30,.58);
+      -webkit-backdrop-filter:blur(18px) saturate(145%);
+      backdrop-filter:blur(18px) saturate(145%);
+      border-color:rgba(218,239,232,.34);
+      box-shadow:0 8px 24px #0007,inset 0 1px 0 rgba(255,255,255,.09);
+    }
+    .mobile-nav button{color:#c1cbd3}
+    .mobile-nav button.active{background:rgba(25,105,69,.52);color:#7af0b9}
+    html.light .mobile-nav{
+      background:rgba(255,255,255,.65);
+      border-color:rgba(125,149,141,.38);
+      box-shadow:0 8px 24px #17212b22,inset 0 1px 0 rgba(255,255,255,.65);
+    }
+    html.light .mobile-nav button{color:#56646b}
+    html.light .mobile-nav button.active{background:rgba(180,231,202,.72);color:#126c49}
+  }
 }
 </style>
 </head>
