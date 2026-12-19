@@ -29,6 +29,42 @@ html.light{color:#17212b;background:#f5f7f8}html.light .sidebar,html.light .mobi
 html.light .auth-screen{background:#eef4f1}html.light .auth-box{background:#fff;border-color:#dce3e7}html.light .auth-field input{background:#fff;color:#17212b;border-color:#ccd5d9}html.light .auth-intro{color:#66737d}
 @media(max-width:650px){.auth-box{padding:24px}.auth-screen{padding:15px}body.auth-ready #lucraApp{display:block}}
 
+/* LUCRA - Top 10 de produtos com rolagem própria */
+#topProducts{
+  --rank-row-height:104px;
+  max-height:calc(4 * var(--rank-row-height));
+  overflow-y:auto;
+  overscroll-behavior-y:auto;
+  scrollbar-width:thin;
+  scrollbar-color:#646e75 transparent;
+  padding-right:4px;
+}
+#topProducts::-webkit-scrollbar{width:4px}
+#topProducts::-webkit-scrollbar-thumb{background:#646e75;border-radius:8px}
+#topProducts:focus-visible{outline:2px solid #64d5a3;outline-offset:2px;border-radius:6px}
+#topProducts .product{height:var(--rank-row-height);padding:10px 0;gap:9px}
+#topProducts .rank-position{flex:0 0 25px;font-weight:750;font-size:16px;color:#a5aeb8;text-align:center;font-variant-numeric:tabular-nums}
+#topProducts .rank-position[data-rank="1"]{color:#e5bd58}
+#topProducts .rank-position[data-rank="2"]{color:#cbd3dc}
+#topProducts .rank-position[data-rank="3"]{color:#cd8b5b}
+#topProducts .photo{width:54px;height:58px}
+#topProducts .pname{line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;margin-bottom:5px}
+#topProducts .prevenue{line-height:1.2;overflow-wrap:anywhere}
+#topProducts .qty{flex-shrink:0;min-width:42px}
+html.light #topProducts .rank-position{color:#65727d}
+html.light #topProducts .rank-position[data-rank="1"]{color:#956700}
+html.light #topProducts .rank-position[data-rank="2"]{color:#657381}
+html.light #topProducts .rank-position[data-rank="3"]{color:#a35c31}
+@media(max-width:360px){
+  #topProducts{--rank-row-height:108px;padding-right:2px}
+  #topProducts .product{gap:6px}
+  #topProducts .rank-position{flex-basis:22px;font-size:14px}
+  #topProducts .photo{width:44px;height:52px}
+  #topProducts .pname{font-size:12px}
+  #topProducts .prevenue{font-size:11px}
+  #topProducts .qty{font-size:14px;min-width:36px}
+  #topProducts .qty small{font-size:10px}
+}
 /* LUCRA - Indicadores compactos */
 #overview > .metrics > .kpi .hint{
   position:absolute;
@@ -125,7 +161,7 @@ html.light #overview > .dashboard-sync-status{color:#65727d}
 <section id="overview"><div class="metrics"><article class="card kpi"><div class="caption">Faturamento</div><div class="number" id="revenue">R$ 231,90</div><div class="hint">Receita demonstrativa</div></article><article class="card kpi"><div class="caption">Pedidos pagos</div><div class="number" id="paid">2</div><div class="hint">Pedidos de teste</div></article><article class="card kpi"><div class="caption">Ticket médio</div><div class="number" id="ticket">R$ 115,95</div><div class="hint">Por pedido pago</div></article><article class="card kpi"><div class="caption">Lucro estimado</div><div class="number" id="profit">—</div><div class="hint">Configure os custos</div></article></div>
 <article class="card goal-card"><div class="goal-head"><h2>Meta de faturamento</h2><button id="goalEditBtn" type="button">Editar meta</button></div><div class="goal-main"><span class="goal-amount" id="goalAmount">—</span><span class="goal-percent" id="goalPercent">—</span></div><div class="goal-track"><div class="goal-progress" id="goalProgress"></div></div><div class="goal-bottom"><span id="goalEarned">Faturado: —</span><span id="goalRemaining">Restante: —</span></div><div class="goal-edit hidden" id="goalEditor"><label class="field">Meta mensal (R$)<input id="goalInput" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Ex.: 10000"></label><button id="goalSave" type="button">Salvar meta</button></div><p class="note">Meta demonstrativa. A apuração do faturamento mensal real será integrada à Nuvemshop.</p></article>
 <div class="columns"><article class="card"><h2>Evolução de faturamento</h2><div class="sub">Visualização ilustrativa • dados fictícios</div><svg class="chart" viewBox="0 0 600 220" role="img" aria-label="Gráfico ilustrativo de faturamento"><line class="gridline" x1="30" y1="40" x2="580" y2="40"/><line class="gridline" x1="30" y1="100" x2="580" y2="100"/><line class="gridline" x1="30" y1="160" x2="580" y2="160"/><path class="chartfill" d="M30 173 L130 150 L230 165 L330 90 L430 118 L580 44 L580 190 L30 190Z"/><path class="chartline" d="M30 173 L130 150 L230 165 L330 90 L430 118 L580 44"/><text class="axis" x="30" y="212">Início</text><text class="axis" x="535" y="212">Hoje</text></svg></article><article class="card"><h2>Pedidos por período</h2><div class="sub">Gráfico ilustrativo • dados fictícios</div><div class="barwrap" id="bars"></div></article></div>
-<div class="columns"><article class="card"><div class="card-head"><h2>Produtos mais vendidos</h2><button class="link-action" id="viewAllProducts" type="button">Ver todos →</button></div><div class="sub">Top 3 • dados demonstrativos</div><div id="topProducts"></div></article><article class="card"><h2>Resumo financeiro</h2><div class="sub">Simulação com os custos informados</div><div id="financialSummary"></div></article></div></section>
+<div class="columns"><article class="card"><div class="card-head"><h2>Produtos mais vendidos</h2><button class="link-action" id="viewAllProducts" type="button">Ver todos →</button></div><div class="sub">Top 10 por quantidade vendida</div><div id="topProducts" role="region" aria-label="Ranking dos dez produtos mais vendidos" tabindex="0"></div></article><article class="card"><h2>Resumo financeiro</h2><div class="sub">Simulação com os custos informados</div><div id="financialSummary"></div></article></div></section>
 <section id="products" class="hidden"><div class="metrics stock-metrics"><article class="card kpi"><div class="caption">Valor em estoque</div><div class="number" id="stockCostTotal">—</div><div class="hint">Custo das unidades disponíveis</div></article><article class="card kpi"><div class="caption">Potencial de vendas</div><div class="number" id="stockSalesTotal">—</div><div class="hint">Receita bruta potencial</div></article><p id="stockWarnings" class="cost-warning hidden" role="status"></p></div><article class="card"><div class="card-head"><h2>Todos os produtos</h2><select class="select product-filter" id="productSort" aria-label="Ordenar produtos"><option value="bestsellers">Mais vendidos</option><option value="stock-desc">Maior estoque</option><option value="stock-asc">Menor estoque</option></select></div><p class="sub">Estoque somado entre tamanhos e variações de cada produto.</p><div id="allProducts"></div><p class="demo-notice">Produtos, estoques e preços ilustrativos. A sincronização automática com a Nuvemshop será adicionada depois.</p></article></section>
 <section id="orders" class="hidden">
 <div class="card order-header"><div class="order-header-top"><div><h2>Análise de pedidos</h2><p class="sub">Indicadores do mês selecionado</p></div><label class="field">Mês<select id="ordersMonth" aria-label="Mês dos pedidos"></select></label><button type="button" class="action" id="refreshOrders">Atualizar</button></div>
@@ -1425,7 +1461,7 @@ html.light .cost-warning {
 
         container.closest('.card')
             .querySelector('.sub').textContent =
-                'Top 3 por quantidade vendida';
+                'Top 10 por quantidade vendida';
 
         if (items.length && dashboardUser && rankingCatalog?.user !== dashboardUser) {
             rankingCatalog = {user: dashboardUser, images: null};
@@ -1433,17 +1469,19 @@ html.light .cost-warning {
         }
 
         const images = rankingCatalog?.user === dashboardUser ? rankingCatalog?.images : null;
+        const previousScroll = container.scrollTop;
         container.innerHTML = items.length
-            ? items.slice(0, 3).map((p, i) => {
+            ? items.slice(0, 10).map((p, i) => {
                 const image = rankingImage(images?.get(String(p.produto_id)));
                 return `
                 <div class="product">
+                    <span class="rank-position" data-rank="${i + 1}">${i + 1}º</span>
                     <div class="photo" style="font-size:19px">
                         ${image ? `<img class="catalog-photo" src="${image}"
-                            loading="lazy" referrerpolicy="no-referrer" alt="">` : '#' + (i + 1)}
+                            loading="lazy" referrerpolicy="no-referrer" alt="">` : '—'}
                     </div>
                     <div class="pinfo">
-                        <div class="pname">
+                        <div class="pname" title="${escapeHTML(p.nome)}">
                             ${escapeHTML(p.nome)}
                         </div>
                         <div class="prevenue">
@@ -1460,12 +1498,12 @@ html.light .cost-warning {
             }).join('')
             : '<p class="note">Nenhuma venda disponível.</p>';
 
+        container.scrollTop = previousScroll;
         container.querySelectorAll('.photo img').forEach((image) => {
             const photo = image.parentElement;
-            const rank = Array.from(container.children).indexOf(photo.parentElement) + 1;
-            const showRank = () => { photo.textContent = '#' + rank; };
-            image.addEventListener('error', showRank, {once: true});
-            if (image.complete && image.naturalWidth === 0) showRank();
+            const showPlaceholder = () => { photo.textContent = '—'; };
+            image.addEventListener('error', showPlaceholder, {once: true});
+            if (image.complete && image.naturalWidth === 0) showPlaceholder();
         });
     }
 
