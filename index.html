@@ -34,7 +34,8 @@ html.light .auth-screen{background:#eef4f1}html.light .auth-box{background:#fff;
 #topProducts summary.product{cursor:pointer;list-style:none}
 #topProducts summary.product::-webkit-details-marker{display:none}
 #topProducts summary.product:focus-visible{outline:2px solid #64d5a3;outline-offset:-2px;border-radius:8px}
-#topProducts .ranking-chevron{display:block;font-size:15px;line-height:1;color:#a5aeb8;margin-top:4px;transition:transform .15s}
+#topProducts .ranking-variation-count{display:flex;align-items:center;justify-content:flex-end;gap:3px;white-space:nowrap}
+#topProducts .ranking-chevron{display:block;width:13px;height:13px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
 #topProducts .ranking-entry[open] .ranking-chevron{transform:rotate(180deg)}
 #topProducts .ranking-variants{padding:5px 8px 12px 12px;border-left:2px solid #344c40;margin:0 0 8px 8px}
 #topProducts .ranking-variants-title{margin:0 0 6px;font-weight:650;font-size:12px;color:#9ba5af}
@@ -1522,8 +1523,12 @@ html.light .cost-warning {
                     </div>
                     <div class="qty">
                         ${Number(p.quantidade_vendida)}
-                        <small>vendidas</small>
-                        <span class="ranking-chevron" aria-hidden="true">⌄</span>
+                        <small class="ranking-variation-count">
+                            ${Array.isArray(p.variacoes) && variations.length
+                                ? variations.length + (variations.length === 1 ? ' variação' : ' variações')
+                                : 'Variações'}
+                            <svg class="ranking-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </small>
                     </div>
                 </summary>
                 <div class="ranking-variants">
