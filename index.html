@@ -29,6 +29,41 @@ html.light{color:#17212b;background:#f5f7f8}html.light .sidebar,html.light .mobi
 html.light .auth-screen{background:#eef4f1}html.light .auth-box{background:#fff;border-color:#dce3e7}html.light .auth-field input{background:#fff;color:#17212b;border-color:#ccd5d9}html.light .auth-intro{color:#66737d}
 @media(max-width:650px){.auth-box{padding:24px}.auth-screen{padding:15px}body.auth-ready #lucraApp{display:block}}
 
+
+/* LUCRA - Gráficos interativos */
+.interactive-chart-card .sub{margin:4px 0 8px}
+.chart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:9px 0 4px;flex-wrap:wrap}
+.chart-range-label{color:#a3adb6;font-size:12px;font-variant-numeric:tabular-nums}
+.chart-actions{display:flex;gap:6px;flex-shrink:0}
+.chart-control{width:34px;height:34px;padding:0;display:grid;place-items:center;border:1px solid #41494f;border-radius:8px;background:transparent;color:#e9edf3}
+.chart-control svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chart-control:disabled{opacity:.35;cursor:default}
+.chart-control:focus-visible,.chart-pan:focus-visible,.interactive-plot:focus-visible{outline:2px solid #64d5a3;outline-offset:2px}
+.chart-readout{min-height:23px;font-size:12px;font-variant-numeric:tabular-nums;color:#a3adb6;text-align:right;margin:3px 0}
+.chart-readout strong{color:#e9edf3;font-weight:750}
+.interactive-plot{display:block;width:100%;height:210px;touch-action:pan-y;cursor:crosshair;overflow:visible}
+.interactive-plot .axis{font-size:11px;fill:#a3adb6}
+.interactive-plot .plot-count{font-size:11px;font-weight:700;fill:#e9edf3}
+.interactive-plot .plot-guide{stroke:#93d9bc;stroke-width:1;stroke-dasharray:4 4}
+.interactive-plot .plot-bar{fill:#28ae78}
+.interactive-plot .plot-bar.selected{fill:#70e5b3}
+.interactive-plot .plot-dot{fill:#36c58a}
+.interactive-plot .plot-dot.selected{stroke:#e9edf3;stroke-width:2;fill:#36c58a}
+.chart-navigator{margin-top:4px}
+.chart-pan{appearance:none;-webkit-appearance:none;display:block;width:100%;height:24px;background:transparent;margin:0;cursor:ew-resize;--window-size:24px;accent-color:#36c58a;touch-action:pan-y}
+.chart-pan::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:#343c40}
+.chart-pan::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:var(--window-size);height:18px;border-radius:6px;background:#247d59;border:2px solid #64d5a3;margin-top:-5px;box-shadow:inset 0 0 0 2px #ffffff10}
+.chart-pan::-moz-range-track{height:8px;border-radius:99px;background:#343c40}
+.chart-pan::-moz-range-thumb{width:var(--window-size);height:14px;border-radius:6px;background:#247d59;border:2px solid #64d5a3}
+.chart-pan:disabled{opacity:.45;cursor:default}
+.chart-pan-caption{font-size:11px;color:#8d97a3;text-align:center;margin-top:0}
+html.light .chart-control{color:#17212b;border-color:#ccd5d9}
+html.light .chart-range-label,html.light .chart-readout,html.light .chart-pan-caption{color:#65727d}
+html.light .chart-readout strong,html.light .interactive-plot .plot-count{color:#17212b;fill:#17212b}
+html.light .interactive-plot .axis{fill:#65727d}
+html.light .chart-pan::-webkit-slider-runnable-track{background:#dce3e7}
+html.light .chart-pan::-moz-range-track{background:#dce3e7}
+@media(max-width:360px){.chart-control{width:32px;height:32px}.interactive-plot .axis{font-size:10px}.chart-range-label{font-size:11px}}
 /* LUCRA - Meta mensal compacta */
 .goal-card .goal-head{gap:8px}
 .goal-card .goal-head button{padding:6px 10px;white-space:nowrap;font-size:13px}
@@ -1262,186 +1297,232 @@ html.light .cost-warning {
         renderRealGoal();
     });
 
-    function chartData() {
-        const rows = dashboard?.vendas_diarias || [];
 
-        if (rows.length <= 31) return rows;
-
-        // Agrupa períodos longos para facilitar a leitura.
-
-        const size = Math.ceil(rows.length / 30);
-        const groups = [];
-
-        for (let i = 0; i < rows.length; i += size) {
-            const group = rows.slice(i, i + size);
-
-            groups.push({
-                data: group[0].data,
-                data_fim: group[group.length - 1].data,
-                faturamento: group.reduce(
-                    (sum, d) =>
-                        sum + Number(d.faturamento || 0),
-                    0
-                ),
-                pedidos: group.reduce(
-                    (sum, d) =>
-                        sum + Number(d.pedidos || 0),
-                    0
-                )
-            });
-        }
-
-        return groups;
-    }
+    // Janela compartilhada entre faturamento e pedidos; preserva os registros diários.
+    const chartState = {rows:[], key:null, start:0, count:0, selected:null, panels:[]};
+    const chartClamp = (n, min, max) => Math.min(max, Math.max(min, n));
+    const chartNumber = value => Number.isFinite(Number(value)) ? Number(value) : 0;
 
     function dateLabel(date) {
         const parts = String(date).split('-');
-        return parts[2] + '/' + parts[1];
+        return parts.length === 3 ? parts[2] + '/' + parts[1] : String(date);
     }
 
-    function groupLabel(row) {
-        return dateLabel(row.data) +
-            (row.data_fim && row.data_fim !== row.data
-                ? ' a ' + dateLabel(row.data_fim)
-                : '');
+    function chartFullDate(date) {
+        const parts = String(date).split('-');
+        return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : String(date);
+    }
+
+    function chartScale(values, whole) {
+        const max = Math.max(0,...values);
+        const min = Math.min(0,...values);
+        const guess = Math.max(whole ? 1 : .01, (max-min)/4 || 1);
+        const power = 10 ** Math.floor(Math.log10(guess));
+        let step = ([1,2,2.5,5,10].find(x=>x*power>=guess) || 10)*power;
+        if (whole) step = Math.max(1,Math.ceil(step));
+        const top = Math.max(step,Math.ceil(max/step)*step);
+        const bottom = Math.floor(min/step)*step;
+        return {step,top,bottom};
+    }
+
+    function chartSetWindow(start,count) {
+        const total=chartState.rows.length;
+        chartState.count=total?chartClamp(Math.round(count),1,total):0;
+        chartState.start=chartClamp(Math.round(start),0,Math.max(0,total-chartState.count));
+        if(chartState.selected!==null && (chartState.selected<chartState.start||chartState.selected>=chartState.start+chartState.count))chartState.selected=null;
+        drawInteractiveCharts();
+    }
+
+    function chartZoom(direction) {
+        const total=chartState.rows.length;
+        if(!total)return;
+        const current=chartState.count;
+        const next=direction>0?Math.max(1,Math.ceil(current/2)):Math.min(total,current*2);
+        if(next===current)return;
+        const center=chartState.selected!==null?chartState.selected:chartState.start+(current-1)/2;
+        chartSetWindow(center-(next-1)/2,next);
+    }
+
+    function chartIcons(kind) {
+        if(kind==='reset')return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg>';
+        return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6"/>'+(kind==='in'?'<path d="M10.5 7.5v6"/>':'')+'</svg>';
+    }
+
+    function initInteractiveCharts() {
+        if(chartState.panels.length)return;
+        const originalRevenue=overview.querySelector('.chart');
+        const originalOrders=el('bars');
+        const definitions=[
+            {kind:'revenue',card:originalRevenue.closest('.card'),title:'Faturamento',subtitle:'Faturamento dos pedidos pagos'},
+            {kind:'orders',card:originalOrders.closest('.card'),title:'Pedidos',subtitle:'Quantidade de pedidos pagos'}
+        ];
+        definitions.forEach(def=>{
+            const card=def.card;
+            card.classList.add('interactive-chart-card');
+            const heading=card.querySelector('h2').textContent;
+            card.innerHTML=`
+                <h2>${escapeHTML(heading)}</h2>
+                <div class="sub">${escapeHTML(def.subtitle)}</div>
+                <div class="chart-toolbar">
+                    <span class="chart-range-label">—</span>
+                    <div class="chart-actions" role="group" aria-label="Zoom do gráfico">
+                        <button type="button" class="chart-control zoom-out" title="Diminuir zoom" aria-label="Diminuir zoom">${chartIcons('out')}</button>
+                        <button type="button" class="chart-control zoom-in" title="Aumentar zoom" aria-label="Aumentar zoom">${chartIcons('in')}</button>
+                        <button type="button" class="chart-control zoom-reset" title="Mostrar período completo" aria-label="Mostrar período completo">${chartIcons('reset')}</button>
+                    </div>
+                </div>
+                <div class="chart-readout" aria-live="polite">Toque no gráfico para ver o valor</div>
+                <svg class="interactive-plot" ${def.kind==='orders'?'id="bars"':''} tabindex="0" role="group" aria-label="${escapeHTML(def.title)} por dia. Use as setas do teclado para consultar as datas."></svg>
+                <div class="chart-navigator">
+                    <input class="chart-pan" type="range" min="0" max="0" step="1" value="0" aria-label="Deslizar período">
+                    <div class="chart-pan-caption">Deslize para explorar</div>
+                </div>`;
+            const panel={kind:def.kind,card,svg:card.querySelector('.interactive-plot'),range:card.querySelector('.chart-range-label'),readout:card.querySelector('.chart-readout'),pan:card.querySelector('.chart-pan'),minus:card.querySelector('.zoom-out'),plus:card.querySelector('.zoom-in'),reset:card.querySelector('.zoom-reset'),caption:card.querySelector('.chart-pan-caption')};
+            chartState.panels.push(panel);
+            panel.plus.addEventListener('click',()=>chartZoom(1));
+            panel.minus.addEventListener('click',()=>chartZoom(-1));
+            panel.reset.addEventListener('click',()=>chartSetWindow(0,chartState.rows.length));
+            panel.pan.addEventListener('input',()=>chartSetWindow(Number(panel.pan.value),chartState.count));
+            panel.svg.addEventListener('keydown',event=>{
+                if(!chartState.rows.length || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+                event.preventDefault();
+                const first=chartState.start,last=first+chartState.count-1;
+                const current=chartState.selected??first;
+                chartState.selected=event.key==='Home'?first:event.key==='End'?last:chartClamp(current+(event.key==='ArrowLeft'?-1:1),first,last);
+                drawInteractiveCharts();
+            });
+
+            let drag=null;
+            panel.svg.addEventListener('pointerdown',event=>{
+                if(!chartState.rows.length||event.button!==0)return;
+                drag={id:event.pointerId,x:event.clientX,y:event.clientY,start:chartState.start,moved:false};
+            });
+            panel.svg.addEventListener('pointermove',event=>{
+                if(!drag||event.pointerId!==drag.id||!panel.geometry)return;
+                const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+                if(!drag.moved&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)&&chartState.count<chartState.rows.length){
+                    drag.moved=true;
+                    panel.svg.setPointerCapture?.(event.pointerId);
+                }
+                if(drag.moved){
+                    const days=Math.round(-dx / panel.geometry.plotWidth * Math.max(1,chartState.count-1));
+                    chartSetWindow(drag.start+days,chartState.count);
+                }
+            });
+            panel.svg.addEventListener('pointerup',event=>{
+                if(!drag||event.pointerId!==drag.id)return;
+                const moved=drag.moved||Math.abs(event.clientX-drag.x)>8||Math.abs(event.clientY-drag.y)>8;
+                drag=null;
+                if(moved||!panel.geometry)return;
+                const rect=panel.svg.getBoundingClientRect();
+                const x=(event.clientX-rect.left)*panel.geometry.width/Math.max(1,rect.width);
+                const index=panel.geometry.positions.reduce((best,pos,i,all)=>Math.abs(pos-x)<Math.abs(all[best]-x)?i:best,0);
+                chartState.selected=chartState.start+index;
+                drawInteractiveCharts();
+            });
+            panel.svg.addEventListener('pointercancel',()=>{drag=null});
+        });
+        if(typeof ResizeObserver==='function'){
+            let lastWidth=0;
+            const observer=new ResizeObserver(()=>{
+                const width=chartState.panels.reduce((total,p)=>total+p.svg.clientWidth,0);
+                if(width>0&&width!==lastWidth){lastWidth=width;drawInteractiveCharts()}
+            });
+            chartState.panels.forEach(p=>observer.observe(p.svg));
+        } else window.addEventListener('resize',drawInteractiveCharts);
+    }
+
+    function drawInteractiveCharts() {
+        const total=chartState.rows.length;
+        const rows=chartState.rows.slice(chartState.start,chartState.start+chartState.count);
+        chartState.panels.forEach(panel=>{
+            const {svg}=panel;
+            const width=Math.max(230,Math.round(svg.clientWidth||320)),height=210;
+            svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+            panel.plus.disabled=chartState.count<=1;
+            panel.minus.disabled=panel.reset.disabled=!total||chartState.count>=total;
+            panel.pan.max=String(Math.max(0,total-chartState.count));
+            panel.pan.value=String(chartState.start);
+            panel.pan.disabled=!total||chartState.count>=total;
+            panel.pan.style.setProperty('--window-size',Math.max(22,Math.round((panel.pan.clientWidth||width)*(total?chartState.count/total:1)))+'px');
+            panel.caption.textContent=panel.pan.disabled?'Use + para ampliar o período':'Deslize para explorar';
+            if(!rows.length){
+                panel.range.textContent='—';panel.readout.textContent='Sem dados disponíveis';
+                panel.pan.setAttribute('aria-valuetext','Sem dados disponíveis');
+                svg.innerHTML='<text class="axis" x="'+width/2+'" y="105" text-anchor="middle">Sem dados disponíveis</text>';
+                panel.geometry=null;return;
+            }
+            const rangeText=chartFullDate(rows[0].data)+(rows.length>1?' – '+chartFullDate(rows[rows.length-1].data):'');
+            panel.range.textContent=rangeText;
+            panel.pan.setAttribute('aria-valuetext',rangeText);
+            const selected=chartState.selected==null?null:chartState.rows[chartState.selected];
+            const revenue=panel.kind==='revenue';
+            const key=revenue?'faturamento':'pedidos';
+            const values=rows.map(d=>chartNumber(d[key]));
+            const scale=chartScale(values,!revenue);
+            const left=revenue?64:34,right=8,top=18,bottom=height-30;
+            const plotWidth=width-left-right,plotHeight=bottom-top;
+            const toY=v=>bottom-(v-scale.bottom)/(scale.top-scale.bottom)*plotHeight;
+            const stepX=plotWidth/rows.length;
+            const positions=rows.map((_,i)=>left+(i+.5)*stepX);
+            panel.geometry={width,plotWidth,positions};
+            const compact=new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1});
+            const axisValue=v=>revenue?'R$ '+compact.format(v):new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1}).format(v);
+            const ticks=[];
+            for(let v=scale.bottom,i=0;v<=scale.top+scale.step*.001&&i<15;v+=scale.step,i++){
+                const y=toY(v);
+                ticks.push(`<line class="gridline" x1="${left}" y1="${y}" x2="${width-right}" y2="${y}"/><text class="axis" x="${left-5}" y="${y+4}" text-anchor="end">${escapeHTML(axisValue(Math.abs(v)<1e-8?0:v))}</text>`);
+            }
+            const maxLabels=Math.max(2,Math.floor(plotWidth/41));
+            const labelStep=Math.max(1,Math.ceil((rows.length-1)/(maxLabels-1)));
+            const labelIndices=Array.from(new Set([0,...rows.map((_,i)=>i).filter(i=>i%labelStep===0&&i<rows.length-1-labelStep/2),rows.length-1]));
+            const dates=labelIndices.map(i=>`<text class="axis" x="${positions[i]}" y="${height-9}" text-anchor="middle">${escapeHTML(dateLabel(rows[i].data))}</text>`).join('');
+            const chosen=chartState.selected==null?-1:chartState.selected-chartState.start;
+            const guide=chosen>=0&&chosen<rows.length?`<line class="plot-guide" x1="${positions[chosen]}" y1="${top}" x2="${positions[chosen]}" y2="${bottom}"/>`:'';
+            const zero=toY(0);
+            let plot='';
+            if(revenue){
+                const line=values.map((v,i)=>(i?'L':'M')+positions[i]+' '+toY(v)).join(' ');
+                plot=`<path class="chartfill" d="${line} L${positions[positions.length-1]} ${zero} L${positions[0]} ${zero} Z"/><path class="chartline" d="${line}" style="stroke-width:2.3"/>`;
+                if(rows.length<=40)plot+=values.map((v,i)=>`<circle class="plot-dot${i===chosen?' selected':''}" cx="${positions[i]}" cy="${toY(v)}" r="${i===chosen?4.5:2.7}"/>`).join('');
+                else if(chosen>=0&&chosen<rows.length)plot+=`<circle class="plot-dot selected" cx="${positions[chosen]}" cy="${toY(values[chosen])}" r="4.5"/>`;
+            }else{
+                const bw=Math.max(.35,Math.min(44,stepX*.66));
+                plot=values.map((v,i)=>{
+                    const y=toY(v),h=Math.abs(zero-y);
+                    return `<rect class="plot-bar${i===chosen?' selected':''}" x="${positions[i]-bw/2}" y="${Math.min(zero,y)}" width="${bw}" height="${h}" rx="${Math.min(4,bw/3,h/2)}"/>`+(stepX>=32&&v!==0?`<text class="plot-count" x="${positions[i]}" y="${Math.min(zero,y)-5}" text-anchor="middle">${escapeHTML(String(v))}</text>`:'');
+                }).join('');
+            }
+            svg.innerHTML=ticks.join('')+plot+guide+dates;
+            panel.readout.innerHTML=selected&&chosen>=0&&chosen<rows.length?`${escapeHTML(chartFullDate(selected.data))} · <strong>${escapeHTML(revenue?money(chartNumber(selected.faturamento)):chartNumber(selected.pedidos).toLocaleString('pt-BR')+' pedidos')}</strong>`:'Toque no gráfico para ver o valor';
+        });
     }
 
     function renderCharts() {
-        const rows = chartData();
-        const svg = overview.querySelector('.chart');
-        const revenueCard = svg.closest('.card');
-        const ordersCard = el('bars').closest('.card');
-
-        revenueCard.querySelector('.sub').textContent =
-            'Faturamento dos pedidos pagos';
-
-        ordersCard.querySelector('.sub').textContent =
-            'Quantidade de pedidos pagos';
-
-        svg.setAttribute(
-            'aria-label',
-            'Evolução do faturamento real'
-        );
-
-        if (!rows.length) {
-            svg.innerHTML = `
-                <text class="axis"
-                    x="300" y="110"
-                    text-anchor="middle">
-                    Sem dados disponíveis
-                </text>
-            `;
-
-            el('bars').innerHTML =
-                '<p class="note">Sem dados disponíveis.</p>';
-
+        initInteractiveCharts();
+        const rows=Array.isArray(dashboard?.vendas_diarias)?dashboard.vendas_diarias.slice().sort((a,b)=>String(a.data).localeCompare(String(b.data))):[];
+        const key=String(dashboardUser)+':'+period.value;
+        if(!rows.length){
+            chartState.rows=[];
+            drawInteractiveCharts();
             return;
         }
-
-        const max = Math.max(
-            1,
-            ...rows.map(d => Number(d.faturamento))
-        );
-
-        const points = rows.map((d, i) => {
-            const x = rows.length === 1
-                ? 320
-                : 65 + i * 510 / (rows.length - 1);
-
-            const y = 180 -
-                Number(d.faturamento) / max * 145;
-
-            return {x, y, row: d};
-        });
-
-        const line = points.map((p, i) =>
-            (i === 0 ? 'M' : 'L') +
-            p.x + ' ' + p.y
-        ).join(' ');
-
-        const first = points[0];
-        const last = points[points.length - 1];
-
-        const grid = [0, 0.5, 1].map(n => {
-            const y = 180 - n * 145;
-
-            return `
-                <line class="gridline"
-                    x1="65" y1="${y}"
-                    x2="575" y2="${y}"/>
-                <text class="axis"
-                    x="60" y="${y + 4}"
-                    text-anchor="end">
-                    ${escapeHTML(
-                        Intl.NumberFormat('pt-BR', {
-                            notation: 'compact',
-                            maximumFractionDigits: 1
-                        }).format(max * n)
-                    )}
-                </text>
-            `;
-        }).join('');
-
-        svg.innerHTML = `
-            ${grid}
-            <path class="chartfill"
-                d="${line} L${last.x} 180 L${first.x} 180 Z"/>
-            <path class="chartline" d="${line}"/>
-            ${points.map(p => `
-                <circle cx="${p.x}" cy="${p.y}"
-                    r="3" fill="#36c58a">
-                    <title>
-                        ${escapeHTML(groupLabel(p.row))}
-                        ${money(p.row.faturamento)}
-                    </title>
-                </circle>
-            `).join('')}
-            <text class="axis" x="65" y="210">
-                ${escapeHTML(dateLabel(rows[0].data))}
-            </text>
-            <text class="axis" x="575" y="210"
-                text-anchor="end">
-                ${escapeHTML(dateLabel(
-                    rows[rows.length - 1].data_fim ||
-                    rows[rows.length - 1].data
-                ))}
-            </text>
-        `;
-
-        const maxOrders = Math.max(
-            1,
-            ...rows.map(d => Number(d.pedidos))
-        );
-
-        el('bars').style.gap = '4px';
-
-        el('bars').innerHTML = rows.map((d, i) => `
-            <div class="barcol"
-                style="min-width:0"
-                title="${escapeHTML(groupLabel(d))}: ${Number(d.pedidos)} pedidos">
-                <div class="bar"
-                    style="
-                        height:${Number(d.pedidos) / maxOrders * 85}%;
-                        min-height:${d.pedidos ? 3 : 0}px;
-                    ">
-                </div>
-                <span style="font-size:9px">
-                    ${rows.length <= 10 ||
-                        i === 0 ||
-                        i === rows.length - 1
-                        ? escapeHTML(dateLabel(d.data))
-                        : ''}
-                </span>
-            </div>
-        `).join('');
-
-        if ((dashboard?.vendas_diarias || []).length > 31) {
-            revenueCard.querySelector('.sub').textContent +=
-                ' · Períodos agrupados';
-
-            ordersCard.querySelector('.sub').textContent +=
-                ' · Períodos agrupados';
+        if(chartState.key!==key||!chartState.count){
+            chartState.key=key;
+            chartState.count=Math.min(7,rows.length);
+            chartState.start=Math.max(0,rows.length-chartState.count);
+            chartState.selected=null;
+        }else{
+            const oldLength=chartState.previousLength||rows.length;
+            const atEnd=chartState.start+chartState.count>=oldLength;
+            const wasFull=chartState.count===oldLength;
+            chartState.count=wasFull?rows.length:Math.min(chartState.count,rows.length);
+            chartState.start=atEnd?rows.length-chartState.count:chartClamp(chartState.start,0,rows.length-chartState.count);
+            if(chartState.selected!==null&&(chartState.selected<chartState.start||chartState.selected>=chartState.start+chartState.count))chartState.selected=null;
         }
+        chartState.previousLength=rows.length;
+        chartState.rows=rows;
+        drawInteractiveCharts();
     }
 
     let rankingCatalog = null;
