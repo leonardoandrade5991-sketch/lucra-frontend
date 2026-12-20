@@ -1597,13 +1597,9 @@ html.light .cost-warning {
             </div>
             <div class="finance-line">
                 <span>Lucro estimado</span>
-                <strong>Indisponível</strong>
+                <strong class="${dashboard.lucro_estimado != null && Number(dashboard.lucro_estimado) >= 0 ? 'finance-total' : ''}">${dashboard.lucro_estimado == null ? 'Indisponível' : money(dashboard.lucro_estimado)}</strong>
             </div>
-            <p class="note">
-                Custos, taxas e despesas ainda não integrados.
-                O frete cobrado do cliente não representa
-                necessariamente o custo real do envio.
-            </p>
+            <p class="note">${escapeHTML(coverageLabel(dashboard))}</p>
         `;
     }
 
