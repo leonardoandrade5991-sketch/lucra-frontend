@@ -796,7 +796,14 @@ let ordersLoadedKey='';
 let ordersUpdatedAt=0;
 const ordersSnapshotPrefix='lucra:orders:session:v3:';
 const ordersPersistentPrefix='lucra:orders:latest-month:v1:';
-const ordersFreshFor=5*60*1000;
+const refreshDay=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+const refreshedToday=timestamp=>Number.isFinite(timestamp)&&timestamp>0&&refreshDay.format(timestamp)===refreshDay.format();
+function readSavedData(key){
+ try{return JSON.parse(localStorage.getItem(key))}catch{return null}
+}
+function saveData(key,snapshot){
+ try{localStorage.setItem(key,JSON.stringify(snapshot))}catch{}
+}
 const ordersBadge=document.querySelector('#orders .order-header-top .muted');
 function orderDetailLine(label,value){return `<div class="order-detail-line"><span>${label}</span><strong>${value}</strong></div>`}
 function setOrdersBadge(label){if(ordersBadge)ordersBadge.textContent=label}
@@ -833,15 +840,16 @@ async function loadRealOrders(force=false){
  const key=data.session.user.id+':'+range;
  const alreadyLoaded=ordersLoadedKey===key;
  if(alreadyLoaded&&ordersLoading)return;
- const monthlyKey=ordersPeriod.value==='month'?ordersPersistentPrefix+data.session.user.id:null;
+ const period=ordersPeriod.value;
+ const monthlyKey=ordersPersistentPrefix+data.session.user.id+(period==='month'?'':':'+period);
  const snapshotKey=ordersSnapshotPrefix+key;
  if(ordersLoadedKey!==key){
   realOrders=[];realOrdersSummary=null;ordersUpdatedAt=0;
   try{
    const saved=JSON.parse(sessionStorage.getItem(snapshotKey));
-   let retained=null;
-   if(monthlyKey)try{retained=JSON.parse(localStorage.getItem(monthlyKey));}catch{}
-   const snapshot=retained?.start===start&&(!saved||retained.updatedAt>saved.updatedAt)?retained:saved;
+   const retained=readSavedData(monthlyKey);
+   const matches=retained?.start===start&&(period!=='custom'||retained.end===end);
+   const snapshot=matches&&(!saved||retained.updatedAt>saved.updatedAt)?retained:saved;
    if(Number.isFinite(snapshot?.updatedAt)&&Array.isArray(snapshot?.payload?.pedidos)){
     realOrders=snapshot.payload.pedidos;
     realOrdersSummary=snapshot.payload;
@@ -851,7 +859,7 @@ async function loadRealOrders(force=false){
  }
  ordersLoadedKey=key;
  const request=++ordersRequest;
- if(!force&&realOrdersSummary&&Date.now()-ordersUpdatedAt<ordersFreshFor){
+ if(!force&&realOrdersSummary&&refreshedToday(ordersUpdatedAt)){
   ordersLoading=false;
   if(!alreadyLoaded){
    ordersStatus='Atualizado às '+orderTime.format(ordersUpdatedAt)+'.';
@@ -913,7 +921,7 @@ async function loadRealOrders(force=false){
   realOrders=payload.pedidos;
   realOrdersSummary=payload;
   ordersUpdatedAt=Date.now();
-  const snapshot=JSON.stringify({start,updatedAt:ordersUpdatedAt,payload});
+  const snapshot=JSON.stringify({start,end,updatedAt:ordersUpdatedAt,payload});
   try{sessionStorage.setItem(snapshotKey,snapshot);}catch{}
   if(monthlyKey)try{localStorage.setItem(monthlyKey,snapshot);}catch{}
   ordersStatus='Atualizado às '+orderTime.format(ordersUpdatedAt)+'.';
@@ -1225,7 +1233,6 @@ document.querySelector('.main').addEventListener('click',e=>{
 let clientRows=null;
 let clientsUpdatedAt=0;
 const clientsCachePrefix='lucra:clients:v1:';
-const clientsFreshFor=5*60*1000;
 let clientHistoryOrders=[];
 let clientRequest=0;
 let clientLoading=false;
@@ -1288,7 +1295,7 @@ function renderClients(){
 }
 
 async function loadClients(force=false){
- if(!lucraAuth||clientLoading||(!force&&clientRows&&Date.now()-clientsUpdatedAt<clientsFreshFor))return;
+ if(!lucraAuth||clientLoading||(!force&&clientRows&&refreshedToday(clientsUpdatedAt)))return;
  const request=++clientRequest;
  clientLoading=true;
  clientStatus=clientRows?'Atualizando em segundo plano…':'Consultando o histórico de compras…';
@@ -1309,6 +1316,10 @@ async function loadClients(force=false){
      renderClients();
     }
    }catch{}
+  }
+  if(!force&&clientRows&&refreshedToday(clientsUpdatedAt)){
+   clientStatus='Atualizado às '+orderTime.format(clientsUpdatedAt)+'.';
+   return;
   }
   let token=data.session.access_token;
   let renewed=false;
@@ -1389,6 +1400,8 @@ document.querySelector('[data-client-group="returning"]').addEventListener('clic
 for(const id of ['clientPeriod','clientSort'])document.getElementById(id).addEventListener('change',renderClients);
 document.getElementById('refreshClients').addEventListener('click',()=>loadClients(true));
 const regionCache=new Map();
+const regionsCachePrefix='lucra:regions:v1:';
+const catalogCachePrefix='lucra:catalog:v1:';
 let regionData=null;
 let regionRequest=0;
 let regionLoading=false;
@@ -1445,10 +1458,11 @@ async function loadRegions(force=false){
  if(key===regionKey&&regionLoading)return;
  const request=++regionRequest;
  regionKey=key;
- regionData=regionCache.get(key)||null;
+ const inMemory=regionCache.get(key);
+ regionData=inMemory?.payload||null;
  regionLoading=false;
  if(!start||!end||start>end){regionStatus='Informe as datas do período.';renderRegions();return}
- if(regionData&&!force){regionStatus='Dados da última consulta.';renderRegions();return}
+ if(regionData&&!force&&refreshedToday(inMemory.updatedAt)){regionStatus='Atualizado às '+orderTime.format(inMemory.updatedAt)+'.';renderRegions();return}
  regionLoading=true;
  regionStatus=regionData?'Atualizando…':'Consultando destinos de entrega…';
  renderRegions();
@@ -1456,16 +1470,35 @@ async function loadRegions(force=false){
   const {data,error}=await lucraAuth.auth.getSession();
   if(request!==regionRequest)return;
   if(error||!data?.session?.access_token)throw new Error('Sessão indisponível');
+  const cacheKey=regionsCachePrefix+data.session.user.id+':'+regionPeriod.value;
+  const saved=readSavedData(cacheKey);
+  if(saved?.start===start&&(!custom||saved.end===end)&&Array.isArray(saved.payload?.estados)){
+   if(!inMemory||saved.updatedAt>inMemory.updatedAt)regionData=saved.payload;
+   if(!force&&refreshedToday(saved.updatedAt)){
+    regionCache.set(key,saved);
+    regionStatus='Atualizado às '+orderTime.format(saved.updatedAt)+'.';
+    return;
+   }
+   regionStatus='Dados salvos · Atualizando…';
+   renderRegions();
+  }
   const query=new URLSearchParams({inicio:start,fim:end});
   const response=await fetch(LUCRA_API+'/me/regioes?'+query,{
    headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store',signal:AbortSignal.timeout(50000)
   });
+  if(request!==regionRequest)return;
+  if(response.status===401||response.status===403){
+   regionData=null;regionCache.delete(key);
+   try{localStorage.removeItem(cacheKey)}catch{}
+  }
   if(!response.ok)throw new Error('Consulta indisponível');
   const payload=await response.json();
   if(!Array.isArray(payload.estados))throw new Error('Resposta inválida');
   if(request!==regionRequest)return;
   regionData=payload;
-  regionCache.set(key,payload);
+  const snapshot={start,end,updatedAt:Date.now(),payload};
+  regionCache.set(key,snapshot);
+  saveData(cacheKey,snapshot);
   regionStatus='Atualizado às '+orderTime.format(Date.now())+'.';
  }catch{
   if(request===regionRequest)regionStatus=(regionData?'Dados da última consulta · ':'')+'Não foi possível atualizar. Tente novamente.';
@@ -1710,6 +1743,7 @@ html.light .cost-warning {
     const salesTotal = document.getElementById('stockSalesTotal');
 
     let catalog = [];
+    let catalogUpdatedAt=0;
     let summary = null;
     let requestId = 0;
     let loading = false;
@@ -1998,6 +2032,7 @@ html.light .cost-warning {
         salesLoading=false;
         salesStatus='';
         catalog = [];
+        catalogUpdatedAt=0;
         summary = null;
         loading = false;
         status = 'Aguardando sincronização.';
@@ -2005,7 +2040,7 @@ html.light .cost-warning {
     }
 
     async function loadCatalog(force = false) {
-        if (!lucraAuth || loading || (!force && summary)) return;
+        if (!lucraAuth || loading || (!force && summary && refreshedToday(catalogUpdatedAt))) return;
 
         const currentRequest = ++requestId;
 
@@ -2021,6 +2056,21 @@ html.light .cost-warning {
 
             if (error || !data?.session?.access_token) {
                 throw new Error('Faça login novamente.');
+            }
+
+            const cacheKey=catalogCachePrefix+data.session.user.id;
+            if(!summary){
+                const saved=readSavedData(cacheKey);
+                if(Number.isFinite(saved?.updatedAt)&&Array.isArray(saved.payload?.produtos)){
+                    summary=saved.payload;
+                    catalog=summary.produtos;
+                    catalogUpdatedAt=saved.updatedAt;
+                    status=refreshedToday(catalogUpdatedAt)
+                        ? 'Atualizado às '+orderTime.format(catalogUpdatedAt)+'.'
+                        : 'Dados salvos · Atualizando produtos…';
+                    renderCatalog();
+                    if(!force&&refreshedToday(catalogUpdatedAt))return;
+                }
             }
 
             const response = await fetch(
@@ -2039,6 +2089,12 @@ html.light .cost-warning {
 
             if (currentRequest !== requestId) return;
 
+            if(response.status===401||response.status===403){
+                summary=null;
+                catalog=[];
+                catalogUpdatedAt=0;
+                try{localStorage.removeItem(cacheKey)}catch{}
+            }
             if (!response.ok) {
                 throw new Error(
                     typeof payload.detail === 'string'
@@ -2053,6 +2109,8 @@ html.light .cost-warning {
 
             summary = payload;
             catalog = payload.produtos;
+            catalogUpdatedAt=Date.now();
+            saveData(cacheKey,{updatedAt:catalogUpdatedAt,payload});
 
             status =
                 catalog.length + ' produto(s) sincronizado(s)' +
@@ -2062,7 +2120,7 @@ html.light .cost-warning {
         } catch (err) {
             if (currentRequest !== requestId) return;
 
-            status = 'Falha na sincronização: ' +
+            status = (summary?'Dados salvos · Falha na sincronização: ':'Falha na sincronização: ') +
                 (err.message || 'Erro de conexão.');
 
         } finally {
@@ -2871,7 +2929,7 @@ html.light .cost-warning {
                 if(dashboardUser||event==='SIGNED_OUT')try{
                     for(let index=localStorage.length-1;index>=0;index--){
                         const key=localStorage.key(index);
-                        if(key?.startsWith(clientsCachePrefix))localStorage.removeItem(key);
+                        if([clientsCachePrefix,regionsCachePrefix,catalogCachePrefix].some(prefix=>key?.startsWith(prefix)))localStorage.removeItem(key);
                     }
                 }catch{}
                 document.getElementById('clientSort').value='spent';
