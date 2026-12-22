@@ -740,7 +740,7 @@ async function loadRealOrders(force=false){
  const {data,error}=await lucraAuth.auth.getSession();
  if(selectedOrdersRange().join(':')!==range)return;
  if(error||!data?.session?.access_token){clearRealOrders();return}
- const token=data.session.access_token;
+ let token=data.session.access_token;
  const key=data.session.user.id+':'+range;
  const alreadyLoaded=ordersLoadedKey===key;
  if(alreadyLoaded&&ordersLoading)return;
@@ -777,15 +777,27 @@ async function loadRealOrders(force=false){
  setOrdersBadge(realOrdersSummary?'Atualizando...':'Carregando...');renderOrders();
  try{
   const endpoint=`${LUCRA_API}/me/pedidos?lista_completa=true&inicio=${encodeURIComponent(start)}&fim=${encodeURIComponent(end)}`;
+  const fetchOrders=()=>fetch(endpoint,{
+   headers:{Authorization:`Bearer ${token}`,Accept:'application/json'},
+   cache:'no-store',signal:AbortSignal.timeout(25000)
+  });
   let response;
+  let sessionRetried=false;
   for(const delay of [0,4000,8000,15000]){
    if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
    if(request!==ordersRequest)return;
    try{
-    response=await fetch(endpoint,{
-     headers:{Authorization:`Bearer ${token}`,Accept:'application/json'},
-     cache:'no-store',signal:AbortSignal.timeout(25000)
-    });
+    response=await fetchOrders();
+    if(response.status===401&&!sessionRetried){
+     sessionRetried=true;
+     const refreshed=await lucraAuth.auth.refreshSession();
+     const session=refreshed.data?.session;
+     if(request!==ordersRequest)return;
+     if(!refreshed.error&&session?.user.id===data.session.user.id&&session.access_token){
+      token=session.access_token;
+      response=await fetchOrders();
+     }
+    }
     if(![502,503,504].includes(response.status))break;
    }catch(error){
     if(!(error instanceof TypeError)&&error.name!=='TimeoutError')throw error;
