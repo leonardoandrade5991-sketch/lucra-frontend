@@ -1200,7 +1200,7 @@ async function renderFinanceHistory(){
  }catch{target.textContent='Histórico indisponível.'}
 }
 function renderFinanceTotals(){
- if(document.querySelector('[data-finance-tab="history"]').getAttribute('aria-pressed')==='true')renderFinanceHistory();
+ if(document.querySelector('[data-finance-tab="history"]')?.getAttribute('aria-pressed')==='true')renderFinanceHistory();
  const f=currentFinance();
  const ads=f.ads==null?null:Number(f.ads);
  const fixed=activeFixed(financeMonth.value).reduce((sum,item)=>sum+Number(item.version.amount),0);
