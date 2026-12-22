@@ -721,8 +721,15 @@ const subpageTitles={
  products:{catalog:['Catálogo','Consulte os produtos da sua loja.'],stock:['Estoque','Acompanhe os itens disponíveis.'],performance:['Desempenho','Analise as vendas por produto e variação.']},
  finance:{result:['Resultado financeiro','Acompanhe custos e resultados por mês.'],expenses:['Despesas','Gerencie as despesas da loja.'],goals:['Metas','Acompanhe a meta de faturamento do mês atual.'],history:['Histórico financeiro','Consulte os meses anteriores.']}
 };
-function navigate(page){
-    if(!['orders','clients','products','regions','settings'].includes(page))return;
+const lucraPages = ['orders','clients','products','regions','settings'];
+let loadProductPage = () => {};
+function navigate(page, remember=true){
+    if(!lucraPages.includes(page))return;
+    if(remember){
+        const url=new URL(window.location.href);
+        url.searchParams.set('aba',page);
+        history.replaceState(history.state,'',url);
+    }
     for(const key of Object.keys(titles))document.getElementById(key).classList.toggle('hidden',key!==page);
     document.getElementById('heading').textContent=titles[page][0];
     document.getElementById('description').textContent=titles[page][1];
@@ -737,14 +744,17 @@ function navigate(page){
         else button.removeAttribute('aria-current');
     });
     closeLucraMenu(false);
-    window.scrollTo(0,0);
-    document.getElementById('heading').focus({preventScroll:true});
+    if(remember){
+        window.scrollTo(0,0);
+        document.getElementById('heading').focus({preventScroll:true});
+    }
     if(page==='orders')loadRealOrders();
     if(page==='clients')loadClients();
     if(page==='regions')loadRegions();
+    if(page==='products')loadProductPage();
 }
-document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page,b.dataset.salesTab||b.dataset.productTab||b.dataset.financeTab)));
-document.getElementById('viewAllProducts').addEventListener('click',()=>navigate('products','catalog'));
+document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
+document.getElementById('viewAllProducts').addEventListener('click',()=>navigate('products'));
 
 
 // LUCRA 0.9: pedidos reais autenticados, sem dados ficticios de fallback.
@@ -2076,10 +2086,7 @@ html.light .cost-warning {
     document.getElementById('catalogRefresh')
         .addEventListener('click', () => {loadCatalog(true);if(isSalesSort())loadSales(true);});
 
-    document.querySelectorAll('[data-page="products"]')
-        .forEach(button =>
-            button.addEventListener('click', () => loadCatalog())
-        );
+    loadProductPage=loadCatalog;
 
     document.getElementById('viewAllProducts')
         .addEventListener('click', () => {
@@ -2891,8 +2898,8 @@ html.light .cost-warning {
                 if (user) {
                     setTimeout(() => {
                         if (dashboardUser === user) {
-                            if(!document.getElementById("clients").classList.contains("hidden"))loadClients();
-                            else loadRealOrders();
+                            const page=new URL(window.location.href).searchParams.get('aba');
+                            navigate(lucraPages.includes(page)?page:'orders',false);
                         }
                     }, 0);
                 }
