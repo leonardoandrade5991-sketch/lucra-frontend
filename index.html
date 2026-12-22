@@ -366,11 +366,23 @@ html.light .quick-period button[aria-pressed="true"]{background:#e0f3e9;color:#1
 .app .top{display:block}
 .orders-brand{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
 .orders-brand img{display:block;width:126px;height:auto}
-.orders-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end;gap:12px}
+.orders-filters,.orders-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .orders-filters .field{min-width:0}
-.orders-filters .field select{width:100%}
-#ordersNote{margin-bottom:0}
-@media(max-width:650px){.orders-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.orders-sort,.orders-dates{grid-column:1/-1}
+.orders-filters select,.orders-filters input[type=date]{width:100%;min-height:42px;border:1px solid #41484e;border-radius:10px;background:#111417;color:#e9edf3;padding:8px;color-scheme:dark}
+html.light .orders-filters select,html.light .orders-filters input[type=date]{background:#fff;color:#17212b;border-color:#c7d0d5;color-scheme:light}
+#refreshOrders{margin-left:auto;flex:none;align-self:flex-start;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:#82e2b2;border-radius:8px}
+html.light #refreshOrders{color:#127950}
+#refreshOrders:disabled{opacity:.55;cursor:wait}
+#refreshOrders:focus-visible,#pendingOrdersToggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#orderSync{margin-bottom:0}
+#ordersPendingNotice{margin:10px 2px;color:#ff5157;font-size:14px}
+html.light #ordersPendingNotice{color:#b91c26}
+#pendingOrdersToggle{color:inherit;border:0;background:none;padding:5px 0;font-weight:750}
+.order-values [data-order-result]{color:#82e2b2}
+html.light .order-values [data-order-result]{color:#127950}
+.order-values [data-order-result].order-pending{color:#ff5157}
+html.light .order-values [data-order-result].order-pending{color:#b91c26}
 </style>
 </head>
 <body>
@@ -388,16 +400,21 @@ html.light .quick-period button[aria-pressed="true"]{background:#e0f3e9;color:#1
 <div id="lucraApp">
 <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true"><symbol id="ico-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="ico-products" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="M3 7v10l9 5 9-5V7M12 12v10"/></symbol><symbol id="ico-orders" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/><path d="M2 3h2l3 13h12l3-10H5"/></symbol><symbol id="ico-finance" viewBox="0 0 24 24"><path d="M16 7.5C15 6.5 13.5 6 12 6c-2.5 0-4 1.2-4 3 0 4.5 8 1.5 8 6 0 1.8-1.5 3-4 3-1.7 0-3.2-.5-4.2-1.5M12 3v18"/></symbol><symbol id="ico-settings" viewBox="0 0 24 24"><path d="M10.3 2h3.4l.6 2.4 1.8.8 2.1-1.3 2.4 2.4-1.3 2.1.8 1.8 2.4.6v3.4l-2.4.6-.8 1.8 1.3 2.1-2.4 2.4-2.1-1.3-1.8.8-.6 2.4h-3.4l-.6-2.4-1.8-.8-2.1 1.3-2.4-2.4 1.3-2.1-.8-1.8L2 13.7v-3.4l2.4-.6.8-1.8-1.3-2.1 2.4-2.4 2.1 1.3 1.8-.8L10.3 2Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="ico-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="ico-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="ico-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol><symbol id="ico-people" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M20 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/><circle cx="10" cy="7" r="4"/></symbol><symbol id="ico-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol><symbol id="ico-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/></symbol><symbol id="ico-truck" viewBox="0 0 24 24"><path d="M3 5h11v12H3zM14 9h4l4 4v4h-8"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></symbol><symbol id="ico-tag" viewBox="0 0 24 24"><path d="M20 3H12L3 12l9 9 9-9V4a1 1 0 0 0-1-1Z"/><circle cx="16.5" cy="7.5" r="1"/></symbol><symbol id="ico-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol><symbol id="ico-warehouse" viewBox="0 0 24 24"><path d="m3 10 9-6 9 6v11H3zM7 21v-8h10v8M7 17h10"/></symbol><symbol id="ico-bars" viewBox="0 0 24 24"><path d="M5 20v-5M10 20V9M15 20V5M20 20V2"/></symbol><symbol id="ico-coins" viewBox="0 0 24 24"><ellipse cx="9" cy="6" rx="6" ry="3"/><path d="M3 6v4c0 1.7 2.7 3 6 3s6-1.3 6-3V6M3 10v4c0 1.7 2.7 3 6 3M3 14v4c0 1.7 2.7 3 6 3"/><ellipse cx="18" cy="13" rx="4" ry="2"/><path d="M14 13v6c0 1.1 1.8 2 4 2s4-.9 4-2v-6"/></symbol><symbol id="ico-trend" viewBox="0 0 24 24"><path d="m3 18 6-6 4 4 8-9M15 7h6v6"/></symbol><symbol id="ico-wallet" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18M21 12h-5a2 2 0 0 0 0 4h5"/></symbol><symbol id="ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="ico-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M7 3v4M17 3v4"/></symbol><symbol id="ico-exit" viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></symbol><symbol id="ico-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol></svg>
 <div class="app"><button id="menuBackdrop" class="drawer-backdrop" type="button" tabindex="-1" aria-label="Fechar menu" aria-hidden="true"></button><aside class="sidebar" id="lucraSidebar"><div class="sidebar-head"><div class="logo"><span class="lucra-brand-mark"><img src="./lucra-logo-v1.png" alt="Lucra." width="2172" height="724"></span></div><button type="button" class="drawer-close" id="drawerClose" aria-label="Fechar menu"><svg class="nav-icon" aria-hidden="true"><use href="#ico-close"/></svg></button></div><nav class="nav" id="desktopNav" aria-label="Menu principal"><button type="button" data-page="overview" class="active nav-root" aria-current="page"><svg class="nav-icon" aria-hidden="true"><use href="#ico-home"/></svg><span>Início</span></button><div class="nav-group"><button class="nav-group-toggle" type="button" aria-expanded="true" aria-controls="menu-orders" data-menu-group="orders"><svg class="nav-icon" aria-hidden="true"><use href="#ico-orders"/></svg><span>Vendas</span><svg class="nav-icon" aria-hidden="true"><use href="#ico-chevron"/></svg></button><div class="nav-children" id="menu-orders"><button type="button" data-page="orders" data-sales-tab="orders" aria-pressed="true" class="nav-child"><svg class="nav-icon" aria-hidden="true"><use href="#ico-products"/></svg><span>Pedidos</span></button><button type="button" data-page="orders" data-sales-tab="clientes" aria-pressed="false" class="nav-child"><svg class="nav-icon" aria-hidden="true"><use href="#ico-people"/></svg><span>Clientes</span></button><button type="button" data-page="orders" data-sales-tab="regioes" aria-pressed="false" class="nav-child"><svg class="nav-icon" aria-hidden="true"><use href="#ico-pin"/></svg><span>Regiões</span></button><button type="button" data-page="orders" data-sales-tab="pagamentos" aria-pressed="false" class="nav-child"><svg class="nav-icon" aria-hidden="true"><use href="#ico-card"/></svg><span>Pagamentos</span></button><button type="button" data-page="orders" data-sales-tab="envios" aria-pressed="false" class="nav-child"><svg class="nav-icon" aria-hidden="true"><use href="#ico-truck"/></svg><span>Envios</span></button></div></div><div class="nav-group"><button class="nav-group-toggle" type="button" aria-expanded="true" aria-controls="menu-products" data-menu-group="products"><svg class="nav-icon" aria-hidden="true"><use href="#ico-tag"/></svg><span>Produtos</span><svg class="nav-icon" aria-hidden="true"><use href="#ico-chevron"/></svg></button><div class="nav-children" id="menu-products"><button type="button" data-page="products" data-product-tab="catalog" aria-pressed="true" class="nav-child"><svg class="nav-icon" aria-hidden="true"><use href="#ico-layers"/></svg><span>Catálogo</span></button><button type="button" data-page="products" data-product-tab="stock" aria-pressed="false" class="nav-child"><svg class="nav-icon" aria-hidden="true"><use href="#ico-warehouse"/></svg><span>Estoque</span></button><button type="button" data-page="products" data-product-tab="performance" aria-pressed="false" class="nav-child"><svg class="nav-icon" aria-hidden="true"><use href="#ico-bars"/></svg><span>Desempenho</span></button></div></div><div class="nav-group"><button class="nav-group-toggle" type="button" aria-expanded="true" aria-controls="menu-finance" data-menu-group="finance"><svg class="nav-icon" aria-hidden="true"><use href="#ico-coins"/></svg><span>Financeiro</span><svg class="nav-icon" aria-hidden="true"><use href="#ico-chevron"/></svg></button><div class="nav-children" id="menu-finance"><button type="button" data-page="finance" data-finance-tab="result" aria-pressed="true" class="nav-child"><svg class="nav-icon" aria-hidden="true"><use href="#ico-trend"/></svg><span>Resultado</span></button><button type="button" data-page="finance" data-finance-tab="expenses" aria-pressed="false" class="nav-child"><svg class="nav-icon" aria-hidden="true"><use href="#ico-wallet"/></svg><span>Despesas</span></button><button type="button" data-page="finance" data-finance-tab="goals" aria-pressed="false" class="nav-child"><svg class="nav-icon" aria-hidden="true"><use href="#ico-target"/></svg><span>Metas</span></button><button type="button" data-page="finance" data-finance-tab="history" aria-pressed="false" class="nav-child"><svg class="nav-icon" aria-hidden="true"><use href="#ico-calendar"/></svg><span>Histórico</span></button></div></div><button type="button" data-page="settings" class="nav-root nav-config"><svg class="nav-icon" aria-hidden="true"><use href="#ico-settings"/></svg><span>Configurações</span><svg class="nav-icon" aria-hidden="true"><use href="#ico-chevron"/></svg></button></nav><div class="sidefoot"><button type="button" class="auth-signout" data-signout><svg class="nav-icon" aria-hidden="true"><use href="#ico-exit"/></svg><span>Sair da conta</span></button></div></aside>
-<main class="main"><div class="orders-brand"><img src="./lucra-logo-v1.png" alt="Lucra." width="2172" height="724"><button type="button" class="action" data-signout>Sair da conta</button></div><div class="top"><div class="page-heading"><button type="button" class="header-menu" id="mobileMenuBtn" aria-controls="lucraSidebar" aria-expanded="false" aria-label="Abrir menu"><svg class="nav-icon" aria-hidden="true"><use href="#ico-menu"/></svg></button><div><h1 id="heading" tabindex="-1">Pedidos</h1><p class="muted" id="description">Consulte os pedidos da sua loja.</p></div></div><div class="controls"><div id="period" class="quick-period" role="group" aria-label="Período" data-value="mes_atual"><button type="button" data-period="mes_atual" aria-pressed="true">Mês</button><button type="button" data-period="semana_atual" aria-pressed="false">Semana</button><button type="button" data-period="hoje" aria-pressed="false">Hoje</button></div></div></div>
+<main class="main"><div class="orders-brand"><img src="./lucra-logo-v1.png" alt="Lucra." width="2172" height="724"><button type="button" class="action" data-signout>Sair da conta</button></div><div class="top"><div class="page-heading"><button type="button" class="header-menu" id="mobileMenuBtn" aria-controls="lucraSidebar" aria-expanded="false" aria-label="Abrir menu"><svg class="nav-icon" aria-hidden="true"><use href="#ico-menu"/></svg></button><div><h1 id="heading" tabindex="-1">Pedidos</h1><p class="muted" id="description">Consulte os pedidos da sua loja.</p></div><button type="button" id="refreshOrders" aria-label="Atualizar pedidos" title="Atualizar pedidos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button></div><div class="controls"><div id="period" class="quick-period" role="group" aria-label="Período" data-value="mes_atual"><button type="button" data-period="mes_atual" aria-pressed="true">Mês</button><button type="button" data-period="semana_atual" aria-pressed="false">Semana</button><button type="button" data-period="hoje" aria-pressed="false">Hoje</button></div></div></div>
 <section id="overview" class="hidden"><div class="metrics"><article class="card kpi"><div class="caption">Faturamento</div><div class="number" id="revenue">R$ 231,90</div><div class="hint">Receita demonstrativa</div></article><article class="card kpi"><div class="caption">Pedidos pagos</div><div class="number" id="paid">2</div><div class="hint">Pedidos de teste</div></article><article class="card kpi"><div class="caption">Ticket médio</div><div class="number" id="ticket">R$ 115,95</div><div class="hint">Por pedido pago</div></article><article class="card kpi"><div class="caption">Lucro estimado</div><div class="number" id="profit">—</div><div class="hint">Configure os custos</div></article></div>
 <span id="goalHomeAnchor" hidden></span><article class="card goal-card" title="Meta do mês atual, independente do filtro de período. Salva neste navegador."><div class="goal-head"><h2>Meta de faturamento</h2><button id="goalEditBtn" type="button">Editar meta</button></div><div class="goal-main"><div><span class="goal-label" id="goalLabel">Faltam para atingir a meta</span><span class="goal-amount" id="goalAmount">—</span></div><span class="goal-percent" id="goalPercent">—</span></div><div class="goal-track"><div class="goal-progress" id="goalProgress"></div></div><div class="goal-bottom"><span id="goalEarned">—</span></div><div class="goal-daily"><span class="goal-days" id="goalDays">Meta diária</span><strong class="goal-daily-value" id="goalRemaining">—</strong></div><div class="goal-edit hidden" id="goalEditor"><label class="field">Meta mensal (R$)<input id="goalInput" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Ex.: 10000"></label><button id="goalSave" type="button">Salvar meta</button></div> </article>
 <div class="columns"><article class="card"><h2>Evolução de faturamento</h2><div class="sub">Visualização ilustrativa • dados fictícios</div><svg class="chart" viewBox="0 0 600 220" role="img" aria-label="Gráfico ilustrativo de faturamento"><line class="gridline" x1="30" y1="40" x2="580" y2="40"/><line class="gridline" x1="30" y1="100" x2="580" y2="100"/><line class="gridline" x1="30" y1="160" x2="580" y2="160"/><path class="chartfill" d="M30 173 L130 150 L230 165 L330 90 L430 118 L580 44 L580 190 L30 190Z"/><path class="chartline" d="M30 173 L130 150 L230 165 L330 90 L430 118 L580 44"/><text class="axis" x="30" y="212">Início</text><text class="axis" x="535" y="212">Hoje</text></svg></article><article class="card"><h2>Pedidos por período</h2><div class="sub">Gráfico ilustrativo • dados fictícios</div><div class="barwrap" id="bars"></div></article></div>
 <div class="columns"><article class="card"><div class="card-head"><h2>Produtos mais vendidos</h2><button class="link-action" id="viewAllProducts" type="button">Ver todos →</button></div><div class="sub">Top 10 por quantidade vendida</div><div id="topProducts" role="region" aria-label="Ranking dos dez produtos mais vendidos" tabindex="0"></div></article><article class="card"><h2>Resumo financeiro</h2><div class="sub">Simulação com os custos informados</div><div id="financialSummary"></div></article></div></section>
 <section id="products" class="hidden"><div class="metrics stock-metrics hidden"><article class="card kpi"><div class="caption">Valor em estoque</div><div class="number" id="stockCostTotal">—</div><div class="hint">Custo das unidades disponíveis</div></article><article class="card kpi"><div class="caption">Potencial de vendas</div><div class="number" id="stockSalesTotal">—</div><div class="hint">Receita bruta potencial</div></article><p id="stockWarnings" class="cost-warning hidden" role="status"></p></div><article class="card" id="catalogPanel"><div class="card-head"><h2>Todos os produtos</h2><select class="select product-filter" id="productSort" aria-label="Ordenar produtos"><option value="bestsellers">Mais vendidos</option><option value="stock-desc">Maior estoque</option><option value="stock-asc">Menor estoque</option></select></div><p class="sub">Estoque somado entre tamanhos e variações de cada produto.</p><div id="allProducts"></div><p class="demo-notice">Produtos, estoques e preços ilustrativos. A sincronização automática com a Nuvemshop será adicionada depois.</p></article><article id="performancePanel" class="card hidden"><h2>Desempenho de produtos</h2><div class="analytics-controls"><label class="field">Mês<input type="month" id="performanceMonth"></label><button type="button" class="action" id="refreshPerformance">Atualizar</button><select class="select" id="performanceSort" aria-label="Ordenar produtos"><option value="itens">Mais vendidos</option><option value="valor_bruto">Maior valor bruto</option><option value="menos">Menos vendidos</option></select></div><div id="performanceBody" aria-live="polite"></div></article></section>
 <section id="orders">
-<div class="card order-header"><div class="orders-filters"><label class="field">Mês<select id="ordersMonth"></select></label><label class="field">Status<select id="ordersStatusFilter"><option value="">Todos</option><option>Pago</option><option>Estorno parcial</option><option>Estornado</option><option>Pagamento pendente</option><option>Pagamento autorizado</option><option>Pagamento cancelado</option><option>Cancelado</option><option>Outro status</option><option>Status indisponível</option></select></label><label class="field">Pagamento<select id="ordersPaymentFilter"><option value="">Todos</option></select></label><button type="button" class="action" id="refreshOrders">Atualizar</button></div><p class="note" id="orderSync" role="status"></p>
+<div class="card order-header"><select id="ordersMonth" hidden aria-label="Mês dos pedidos"></select><div class="orders-filters">
+<label class="field">Período<select id="ordersPeriod"><option value="month">Este mês</option><option value="today">Hoje</option><option value="week">Esta semana</option><option value="previous">Mês passado</option><option value="custom">Personalizado</option></select></label>
+<label class="field">Pagamento<select id="ordersPaymentFilter"><option value="">Todos</option></select></label>
+<div class="orders-dates hidden" id="ordersDates"><label class="field">De<input type="date" id="ordersStart"></label><label class="field">Até<input type="date" id="ordersEnd"></label></div>
+<label class="field orders-sort">Ordenar por<select id="ordersSort"><option value="recent">Mais recentes</option><option value="old">Mais antigos</option><option value="highest">Maior lucro</option><option value="lowest">Menor lucro</option></select></label>
+</div><p class="note" id="orderSync" role="status"></p>
 <div id="ordersMetrics"><div class="order-metrics"><div class="order-stat"><span>Ticket médio</span><strong id="ordTicket">—</strong></div><div class="order-stat"><span>Itens por pedido</span><strong id="ordItems">—</strong></div><div class="order-stat"><span>Frete médio</span><strong id="ordShipping">—</strong></div><div class="order-stat"><span>Lucro médio</span><strong id="ordProfit">—</strong></div></div><p class="note" id="ordersNote">Aguardando a sincronização dos pedidos com datas e detalhes.</p><ul class="note hidden" id="ordersPending"></ul></div></div>
-<div class="card" id="ordersPanel"><div class="order-header-top"><div><h2>Lista de pedidos</h2><p class="sub">Toque em um pedido para consultar seus detalhes.</p></div><span class="muted" style="font-size:12px">Aguardando conexão</span></div><label class="field order-search-label">Buscar pedido ou cliente<input id="ordersSearch" placeholder="Número do pedido ou nome do cliente" autocomplete="off"></label><div id="ordersList" class="orders-list"></div></div><div id="salesAnalytics" class="card hidden"><div class="card-head"><h2 id="salesAnalyticsTitle"></h2><select class="select" id="salesSort" aria-label="Ordenar ranking"><option value="pedidos">Mais pedidos</option><option value="receita">Maior faturamento</option><option value="menos">Menos pedidos</option><option value="lucro">Maior lucro estimado</option></select></div><div id="salesAnalyticsBody" aria-live="polite"></div></div>
+<p id="ordersPendingNotice" class="hidden"><span id="ordersPendingCount"></span> · <button type="button" id="pendingOrdersToggle" aria-pressed="false">Ver pedidos →</button></p><div class="card" id="ordersPanel"><div class="order-header-top"><div><h2>Lista de pedidos</h2><p class="sub">Toque em um pedido para consultar seus detalhes.</p></div><span class="muted" style="font-size:12px">Aguardando conexão</span></div><label class="field order-search-label">Buscar pedido ou cliente<input id="ordersSearch" placeholder="Número do pedido ou nome do cliente" autocomplete="off"></label><div id="ordersList" class="orders-list"></div></div><div id="salesAnalytics" class="card hidden"><div class="card-head"><h2 id="salesAnalyticsTitle"></h2><select class="select" id="salesSort" aria-label="Ordenar ranking"><option value="pedidos">Mais pedidos</option><option value="receita">Maior faturamento</option><option value="menos">Menos pedidos</option><option value="lucro">Maior lucro estimado</option></select></div><div id="salesAnalyticsBody" aria-live="polite"></div></div>
 </section>
 <section id="finance" class="hidden">
 
@@ -629,6 +646,26 @@ for(let i=0;i<18;i++){
  const label=d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
  orderMonth.add(new Option(label.charAt(0).toUpperCase()+label.slice(1),value));
 }
+const ordersPeriod=document.getElementById('ordersPeriod');
+const ordersStart=document.getElementById('ordersStart');
+const ordersEnd=document.getElementById('ordersEnd');
+const orderTime=new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
+let pendingOrdersOnly=false;
+function selectedOrdersRange(){
+ const parts=new Intl.DateTimeFormat('en',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'America/Sao_Paulo'}).formatToParts();
+ const part=type=>Number(parts.find(item=>item.type===type).value);
+ const year=part('year'),month=part('month')-1,day=part('day');
+ const today=new Date(Date.UTC(year,month,day));
+ const iso=date=>date.toISOString().slice(0,10);
+ const end=iso(today);
+ switch(ordersPeriod.value){
+  case 'today':return [end,end];
+  case 'week':return [iso(new Date(Date.UTC(year,month,day-(today.getUTCDay()+6)%7))),end];
+  case 'previous':return [iso(new Date(Date.UTC(year,month-1,1))),iso(new Date(Date.UTC(year,month,0)))];
+  case 'custom':return [ordersStart.value,ordersEnd.value];
+  default:return [iso(new Date(Date.UTC(year,month,1))),end];
+ }
+}
 let realOrders=[];
 let realOrdersSummary=null;
 let ordersStatus='Aguardando consulta...';
@@ -636,7 +673,7 @@ let ordersLoading=false;
 let ordersRequest=0;
 let ordersLoadedKey='';
 let ordersUpdatedAt=0;
-const ordersSnapshotPrefix='lucra:orders:session:v2:';
+const ordersSnapshotPrefix='lucra:orders:session:v3:';
 const ordersBadge=document.querySelector('#orders .order-header-top .muted');
 function orderDetailLine(label,value){return `<div class="order-detail-line"><span>${label}</span><strong>${value}</strong></div>`}
 function setOrdersBadge(label){if(ordersBadge)ordersBadge.textContent=label}
@@ -648,15 +685,24 @@ function clearRealOrders(purgeSnapshots=true){
   }
  }catch{}
  ordersUpdatedAt=0;
+ pendingOrdersOnly=false;
  orderCostCatalog=null;ordersRequest++;realOrders=[];realOrdersSummary=null;ordersLoadedKey='';ordersLoading=false;ordersStatus='Faça login para consultar seus pedidos.';setOrdersBadge('Não conectado');renderOrders()}
 async function loadRealOrders(force=false){
  if(!lucraAuth)return;
- const month=orderMonth.value;
+ const [start,end]=selectedOrdersRange();
+ if(!start||!end||start>end){
+  ordersRequest++; ordersLoadedKey=''; ordersLoading=false; ordersUpdatedAt=0;
+  realOrders=[]; realOrdersSummary=null;
+  ordersStatus='Informe as datas do período.';
+  renderOrders();
+  return;
+ }
+ const range=start+':'+end;
  const {data,error}=await lucraAuth.auth.getSession();
- if(orderMonth.value!==month)return;
+ if(selectedOrdersRange().join(':')!==range)return;
  if(error||!data?.session?.access_token){clearRealOrders();return}
  const token=data.session.access_token;
- const key=data.session.user.id+':'+month;
+ const key=data.session.user.id+':'+range;
  if(ordersLoadedKey===key&&(ordersLoading||(!force&&realOrdersSummary&&Date.now()-ordersUpdatedAt<60000)))return;
  const snapshotKey=ordersSnapshotPrefix+key;
  if(ordersLoadedKey!==key){
@@ -677,7 +723,7 @@ async function loadRealOrders(force=false){
  ordersStatus=realOrdersSummary?savedLabel()+' · Atualizando...':'Consultando pedidos da Nuvemshop...';
  setOrdersBadge(realOrdersSummary?'Atualizando...':'Carregando...');renderOrders();
  try{
-  const endpoint=`${LUCRA_API}/me/pedidos?lista_completa=true&mes=${encodeURIComponent(month)}`;
+  const endpoint=`${LUCRA_API}/me/pedidos?lista_completa=true&inicio=${encodeURIComponent(start)}&fim=${encodeURIComponent(end)}`;
   let response;
   for(const delay of [0,4000,8000,15000]){
    if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
@@ -714,8 +760,7 @@ async function loadRealOrders(force=false){
   realOrdersSummary=payload;
   ordersUpdatedAt=Date.now();
   try{sessionStorage.setItem(snapshotKey,JSON.stringify({updatedAt:ordersUpdatedAt,payload}));}catch{}
-  saveFinanceSnapshot(financeSnapshotKey(data.session.user.id,month),payload);
-  ordersStatus=realOrders.length?`${realOrders.length} ${realOrders.length===1?"pedido encontrado":"pedidos encontrados"}.`:'Nenhum pedido encontrado neste mês.';
+  ordersStatus='Atualizado às '+orderTime.format(ordersUpdatedAt)+'.';
   setOrdersBadge('Dados reais · Nuvemshop');
  }catch(err){
   if(request!==ordersRequest)return;
@@ -818,18 +863,37 @@ function formatOrderDate(value){
 }
 function renderOrders(){
  const search=document.getElementById('ordersSearch').value.trim().toLocaleLowerCase('pt-BR');
- const status=document.getElementById('ordersStatusFilter').value;
+ const paidOrders=realOrders.filter(order=>order.status_pedido!=='cancelled'&&['paid','partially_refunded'].includes(order.status_pagamento));
+ const sort=document.getElementById('ordersSort').value;
  const paymentFilter=document.getElementById('ordersPaymentFilter');
  const selectedPayment=paymentFilter.value;
- const methods=[...new Set(realOrders.map(order=>order.forma_pagamento||'Não informado'))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const methods=[...new Set(paidOrders.map(order=>order.forma_pagamento||'Não informado'))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
  paymentFilter.replaceChildren(new Option('Todos',''),...methods.map(method=>new Option(method,method)));
  if(methods.includes(selectedPayment))paymentFilter.value=selectedPayment;
- const list=realOrders.filter(order=>
-  (!status||orderStatus(order)===status) &&
-  (!paymentFilter.value||(order.forma_pagamento||'Não informado')===paymentFilter.value) &&
+ const filtered=paidOrders.filter(order=>!paymentFilter.value||(order.forma_pagamento||'Não informado')===paymentFilter.value);
+ const pendingCount=filtered.filter(order=>order.lucro_pedido==null).length;
+ if(!pendingCount)pendingOrdersOnly=false;
+ document.getElementById('ordersPendingNotice').classList.toggle('hidden',!pendingCount);
+ document.getElementById('ordersPendingCount').textContent=pendingCount===1?'1 pedido com lucro pendente':pendingCount+' pedidos com lucro pendente';
+ const pendingButton=document.getElementById('pendingOrdersToggle');
+ pendingButton.textContent=pendingOrdersOnly?'Ver todos →':'Ver pedidos →';
+ pendingButton.setAttribute('aria-pressed',String(pendingOrdersOnly));
+ const list=filtered.filter(order=>
+  (!pendingOrdersOnly||order.lucro_pedido==null) &&
   (String(order.numero??order.id??'').includes(search.replace(/^#/,''))||String(order.cliente||'').toLocaleLowerCase('pt-BR').includes(search))
  );
+ list.sort((a,b)=>{
+  const recent=Date.parse(b.data)-Date.parse(a.data);
+  if(sort==='old')return -recent;
+  if(sort==='highest'||sort==='lowest'){
+   if(a.lucro_pedido==null||b.lucro_pedido==null)
+    return Number(a.lucro_pedido==null)-Number(b.lucro_pedido==null)||recent;
+   return (sort==='highest'?b.lucro_pedido-a.lucro_pedido:a.lucro_pedido-b.lucro_pedido)||recent;
+  }
+  return recent;
+ });
  document.getElementById('orderSync').textContent=ordersStatus;
+ document.getElementById('refreshOrders').disabled=ordersLoading;
  const metric=(id,val)=>document.getElementById(id).textContent=val;
  metric('ordTicket',realOrdersSummary?money(realOrdersSummary.ticket_medio):'—');
  metric('ordItems',realOrdersSummary?Number(realOrdersSummary.itens_por_pedido||0).toLocaleString('pt-BR',{maximumFractionDigits:2}):'—');
@@ -851,12 +915,23 @@ function renderOrders(){
   const lines=items.map(p=>orderDetailLine(escapeHTML(p.nome||'Produto')+' × '+Number(p.quantidade||0),money(p.preco_unitario||0)+' / un.')).join('');
   const statusLabel=orderStatus(o);
   const eligible=statusLabel==='Pago'||statusLabel==='Estorno parcial';
-  const result=o.lucro_pedido==null?(o.lucro_pendencia?'Pendente':'—'):money(o.lucro_pedido);
-  return `<div class="order-entry"><button type="button" class="order-toggle" aria-expanded="false"><div class="order-top"><strong>Pedido #${number}</strong><span class="pill">${statusLabel}</span></div><div class="order-name">${customer} <span class="muted">· ${formatOrderDate(o.data)}</span></div><div class="order-values"><div><small>Valor pago</small><b>${(o.valor_pago == null ? '—' : money(o.valor_pago))}</b></div><div><small>Custo produtos</small><b data-order-cost>—</b></div><div><small>Lucro do pedido</small><b data-order-result>${result}</b></div></div><div class="order-view">Ver detalhes ⌄</div></button><div class="order-details hidden"><h3>Detalhes do pedido #${number}</h3>${orderDetailLine('Cliente',customer)}${orderDetailLine('Data',formatOrderDate(o.data))}${orderDetailLine('Pagamento',escapeHTML(o.forma_pagamento||'Não informado'))}${orderDetailLine('Itens',String(o.quantidade_itens??0))}${lines}${orderDetailLine('Valor pago',(o.valor_pago == null ? '—' : money(o.valor_pago)))}${orderDetailLine('Frete cobrado no checkout',money(o.frete_checkout||0))}${orderDetailLine('Desconto (informativo)',money(o.desconto||0))}${o.valor_estornado==null?'':orderDetailLine('Estorno informado',money(o.valor_estornado))}<p class="order-demo-note" ${eligible?`data-payment-order="${escapeHTML(o.id)}"`:""} role="status">${eligible?"Consultando pagamento ao abrir os detalhes.":""}</p><p class="order-demo-note" data-order-profit role="status">${escapeHTML(o.lucro_pendencia||"")}</p><p class="order-demo-note">Dados da Nuvemshop.</p></div></div>`;
- }).join(''):`<p class="note">${ordersLoading?'Carregando...':realOrdersSummary?'Nenhum pedido corresponde à busca ou ao mês.':escapeHTML(ordersStatus)}</p>`;
+  const result=o.lucro_pedido==null?'Pendente':money(o.lucro_pedido);
+  return `<div class="order-entry"><button type="button" class="order-toggle" aria-expanded="false"><div class="order-top"><strong>Pedido #${number}</strong><span class="pill">${statusLabel}</span></div><div class="order-name">${customer} <span class="muted">· ${formatOrderDate(o.data)}</span></div><div class="order-values"><div><small>Valor pago</small><b>${(o.valor_pago == null ? '—' : money(o.valor_pago))}</b></div><div><small>Lucro estimado</small><b data-order-result class="${o.lucro_pedido==null?'order-pending':''}">${result}</b></div></div><div class="order-view">Ver detalhes ⌄</div></button><div class="order-details hidden"><h3>Detalhes do pedido #${number}</h3>${orderDetailLine('Cliente',customer)}${orderDetailLine('Data',formatOrderDate(o.data))}${orderDetailLine('Pagamento',escapeHTML(o.forma_pagamento||'Não informado'))}${orderDetailLine('Itens',String(o.quantidade_itens??0))}${lines}${orderDetailLine('Valor pago',(o.valor_pago == null ? '—' : money(o.valor_pago)))}${orderDetailLine('Frete cobrado no checkout',money(o.frete_checkout||0))}${orderDetailLine('Desconto (informativo)',money(o.desconto||0))}${o.valor_estornado==null?'':orderDetailLine('Estorno informado',money(o.valor_estornado))}<p class="order-demo-note" ${eligible?`data-payment-order="${escapeHTML(o.id)}"`:""} role="status">${eligible?"Consultando pagamento ao abrir os detalhes.":""}</p><p class="order-demo-note" data-order-profit role="status">${escapeHTML(o.lucro_pendencia||"")}</p><p class="order-demo-note">Dados da Nuvemshop.</p></div></div>`;
+ }).join(''):`<p class="note">${ordersLoading?'Carregando...':realOrdersSummary?'Nenhum pedido corresponde à busca ou aos filtros.':escapeHTML(ordersStatus)}</p>`;
 }
 document.getElementById('ordersSearch').addEventListener('input',renderOrders);
-for(const id of ['ordersStatusFilter','ordersPaymentFilter'])document.getElementById(id).addEventListener('change',renderOrders);
+for(const id of ['ordersSort','ordersPaymentFilter'])document.getElementById(id).addEventListener('change',renderOrders);
+document.getElementById('pendingOrdersToggle').addEventListener('click',()=>{
+ pendingOrdersOnly=!pendingOrdersOnly;
+ if(pendingOrdersOnly)document.getElementById('ordersSearch').value='';
+ renderOrders();
+});
+ordersPeriod.addEventListener('change',()=>{
+ pendingOrdersOnly=false;
+ document.getElementById('ordersDates').classList.toggle('hidden',ordersPeriod.value!=='custom');
+ loadRealOrders();
+});
+for(const input of [ordersStart,ordersEnd])input.addEventListener('change',()=>{pendingOrdersOnly=false;loadRealOrders()});
 orderMonth.addEventListener('change',()=>loadRealOrders());
 document.getElementById('refreshOrders').addEventListener('click',()=>loadRealOrders(true));
 let orderCostCatalog = null;
@@ -918,7 +993,6 @@ async function renderOrderProfit(status, session, received, feeCents, reason) {
   return;
  }
  const cost = itemCosts.reduce((sum, value) => sum + value, 0);
- card.querySelector('[data-order-cost]').textContent = money(cost / 100);
  const shipping = order.frete_estimado_etiqueta;
  if (shipping == null || !Number.isFinite(Number(shipping))) {
   resultLabel.textContent = 'Pendente';
@@ -928,6 +1002,7 @@ async function renderOrderProfit(status, session, received, feeCents, reason) {
  const shippingCents = Math.round(Number(shipping) * 100);
  const result = money((received - feeCents - cost - shippingCents) / 100);
  resultLabel.textContent = result;
+ resultLabel.classList.remove('order-pending');
  summary.textContent = 'Resultado estimado do pedido: ' + result +
   '. Custo atual das peças: ' + money(cost / 100) +
   '. Custo estimado de envio: ' + money(shippingCents / 100) +
