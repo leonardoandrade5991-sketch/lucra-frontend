@@ -373,7 +373,11 @@ html.light .quick-period button[aria-pressed="true"]{background:#e0f3e9;color:#1
 html.light .orders-filters select,html.light .orders-filters input[type=date]{background:#fff;color:#17212b;border-color:#c7d0d5;color-scheme:light}
 #refreshOrders{margin-left:auto;flex:none;align-self:flex-start;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:#82e2b2;border-radius:8px}
 html.light #refreshOrders{color:#127950}
-#refreshOrders:disabled{opacity:.55;cursor:wait}
+#refreshOrders:active:not(:disabled){background:rgba(130,226,178,.12)}
+#refreshOrders:disabled{cursor:wait}
+#refreshOrders[aria-busy="true"] svg{transform-origin:center;animation:orders-refresh-spin .8s linear infinite}
+@keyframes orders-refresh-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#refreshOrders[aria-busy="true"] svg{animation:none;opacity:.55}}
 #refreshOrders:focus-visible,#pendingOrdersToggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #orderSync{margin-bottom:0}
 .order-breakdown{margin-top:16px}
@@ -903,7 +907,10 @@ function renderOrders(){
   return recent;
  });
  document.getElementById('orderSync').textContent=ordersStatus;
- document.getElementById('refreshOrders').disabled=ordersLoading;
+ const refreshButton=document.getElementById('refreshOrders');
+ refreshButton.disabled=ordersLoading;
+ refreshButton.setAttribute('aria-busy',String(ordersLoading));
+ refreshButton.setAttribute('aria-label',ordersLoading?'Atualizando pedidos':'Atualizar pedidos');
  const metric=(id,val)=>document.getElementById(id).textContent=val;
  metric('ordTicket',realOrdersSummary?money(realOrdersSummary.ticket_medio):'—');
  metric('ordItems',realOrdersSummary?Number(realOrdersSummary.itens_por_pedido||0).toLocaleString('pt-BR',{maximumFractionDigits:2}):'—');
