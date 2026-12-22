@@ -706,16 +706,23 @@ let ordersRequest=0;
 let ordersLoadedKey='';
 let ordersUpdatedAt=0;
 const ordersSnapshotPrefix='lucra:orders:session:v3:';
+const ordersPersistentPrefix='lucra:orders:latest-month:v1:';
+const ordersFreshFor=5*60*1000;
 const ordersBadge=document.querySelector('#orders .order-header-top .muted');
 function orderDetailLine(label,value){return `<div class="order-detail-line"><span>${label}</span><strong>${value}</strong></div>`}
 function setOrdersBadge(label){if(ordersBadge)ordersBadge.textContent=label}
 function clearRealOrders(purgeSnapshots=true){
- if(purgeSnapshots)try{
-  for(let i=sessionStorage.length-1;i>=0;i--){
-   const key=sessionStorage.key(i);
-   if(key?.startsWith(ordersSnapshotPrefix))sessionStorage.removeItem(key);
+ if(purgeSnapshots){
+  for(const [storageName,prefix] of [['sessionStorage',ordersSnapshotPrefix],['localStorage',ordersPersistentPrefix]]){
+   try{
+    const storage=window[storageName];
+    for(let i=storage.length-1;i>=0;i--){
+     const key=storage.key(i);
+     if(key?.startsWith(prefix))storage.removeItem(key);
+    }
+   }catch{}
   }
- }catch{}
+ }
  ordersUpdatedAt=0;
  pendingOrdersOnly=false;
  orderCostCatalog=null;ordersRequest++;realOrders=[];realOrdersSummary=null;ordersLoadedKey='';ordersLoading=false;ordersStatus='Faça login para consultar seus pedidos.';setOrdersBadge('Não conectado');renderOrders()}
@@ -735,21 +742,35 @@ async function loadRealOrders(force=false){
  if(error||!data?.session?.access_token){clearRealOrders();return}
  const token=data.session.access_token;
  const key=data.session.user.id+':'+range;
- if(ordersLoadedKey===key&&(ordersLoading||(!force&&realOrdersSummary&&Date.now()-ordersUpdatedAt<60000)))return;
+ const alreadyLoaded=ordersLoadedKey===key;
+ if(alreadyLoaded&&ordersLoading)return;
+ const monthlyKey=ordersPeriod.value==='month'?ordersPersistentPrefix+data.session.user.id:null;
  const snapshotKey=ordersSnapshotPrefix+key;
  if(ordersLoadedKey!==key){
   realOrders=[];realOrdersSummary=null;ordersUpdatedAt=0;
   try{
    const saved=JSON.parse(sessionStorage.getItem(snapshotKey));
-   if(Number.isFinite(saved?.updatedAt)&&Array.isArray(saved?.payload?.pedidos)){
-    realOrders=saved.payload.pedidos;
-    realOrdersSummary=saved.payload;
-    ordersUpdatedAt=saved.updatedAt;
+   let retained=null;
+   if(monthlyKey)try{retained=JSON.parse(localStorage.getItem(monthlyKey));}catch{}
+   const snapshot=retained?.start===start&&(!saved||retained.updatedAt>saved.updatedAt)?retained:saved;
+   if(Number.isFinite(snapshot?.updatedAt)&&Array.isArray(snapshot?.payload?.pedidos)){
+    realOrders=snapshot.payload.pedidos;
+    realOrdersSummary=snapshot.payload;
+    ordersUpdatedAt=snapshot.updatedAt;
    }
   }catch{}
  }
  ordersLoadedKey=key;
  const request=++ordersRequest;
+ if(!force&&realOrdersSummary&&Date.now()-ordersUpdatedAt<ordersFreshFor){
+  ordersLoading=false;
+  if(!alreadyLoaded){
+   ordersStatus='Atualizado às '+orderTime.format(ordersUpdatedAt)+'.';
+   setOrdersBadge('Dados salvos · Nuvemshop');
+   renderOrders();
+  }
+  return;
+ }
  ordersLoading=true;
  const savedLabel=()=>`Dados de ${new Date(ordersUpdatedAt).toLocaleString('pt-BR')}`;
  ordersStatus=realOrdersSummary?savedLabel()+' · Atualizando...':'Consultando pedidos da Nuvemshop...';
@@ -791,7 +812,9 @@ async function loadRealOrders(force=false){
   realOrders=payload.pedidos;
   realOrdersSummary=payload;
   ordersUpdatedAt=Date.now();
-  try{sessionStorage.setItem(snapshotKey,JSON.stringify({updatedAt:ordersUpdatedAt,payload}));}catch{}
+  const snapshot=JSON.stringify({start,updatedAt:ordersUpdatedAt,payload});
+  try{sessionStorage.setItem(snapshotKey,snapshot);}catch{}
+  if(monthlyKey)try{localStorage.setItem(monthlyKey,snapshot);}catch{}
   ordersStatus='Atualizado às '+orderTime.format(ordersUpdatedAt)+'.';
   setOrdersBadge('Dados reais · Nuvemshop');
  }catch(err){
