@@ -1588,9 +1588,11 @@ html.light .cost-warning {
     let activeUser = null;
 
     sort.innerHTML = `
-        <option value="name">Ordem alfabética</option>
+        
         <option value="stock-desc">Maior estoque</option>
         <option value="stock-asc" selected>Menor estoque</option>
+        <option value="sold-desc">Mais vendidos</option><option value="sold-asc">Menos vendidos</option>
+        <option value="price-desc">Maior preço</option><option value="price-asc">Menor preço</option>
     `;
 
     const notice = section.querySelector('.demo-notice');
@@ -1601,9 +1603,8 @@ html.light .cost-warning {
 
     tools.innerHTML = `
         <label class="field">Buscar produto<input id="catalogSearch" placeholder="Nome do produto" autocomplete="off"></label>
-        <label class="field">Estoque e custo<select id="catalogStockFilter">
-          <option value="">Todos</option><option value="low">Estoque baixo</option><option value="empty">Sem estoque</option><option value="missing-cost">Sem custo cadastrado</option>
-        </select></label>
+        <label class="field hidden" id="catalogSalesPeriodField">Período das vendas<select id="catalogSalesPeriod"><option value="month">Este mês</option><option value="custom">Personalizado</option><option value="all">Todo o período</option></select></label>
+        <div class="orders-dates hidden" id="catalogSalesDates"><label class="field">De<input type="date" id="catalogSalesStart"></label><label class="field">Até<input type="date" id="catalogSalesEnd"></label></div>
     `;
 
     list.before(tools);
@@ -1613,7 +1614,56 @@ html.light .cost-warning {
     statusElement.setAttribute('role', 'status');
     list.before(statusElement);
 
-    const filter = document.getElementById('catalogStockFilter');
+    const salesPeriod = document.getElementById('catalogSalesPeriod');
+    const salesStart = document.getElementById('catalogSalesStart');
+    const salesEnd = document.getElementById('catalogSalesEnd');
+    const salesByRange = new Map();
+    let salesRequest = 0;
+    let salesLoading = false;
+    let salesStatus = '';
+    const isSalesSort = () => sort.value.startsWith('sold-');
+
+    function salesQuery() {
+        if (salesPeriod.value === 'all') return '';
+        const [start, end] = salesPeriod.value === 'custom'
+            ? [salesStart.value, salesEnd.value] : selectedOrdersRange('month');
+        if (!start || !end || start > end) return null;
+        return '?' + new URLSearchParams({inicio:start,fim:end});
+    }
+
+    async function loadSales(force = false) {
+        const request = ++salesRequest;
+        const query = salesQuery();
+        salesLoading = false;
+        salesStatus = '';
+        if (!isSalesSort() || query === null || (!force && salesByRange.has(query))) {
+            if (isSalesSort() && query === null) salesStatus = 'Informe as datas do período.';
+            renderCatalog();
+            return;
+        }
+        salesLoading = true;
+        salesStatus = 'Consultando unidades vendidas…';
+        renderCatalog();
+        try {
+            const {data,error} = await lucraAuth.auth.getSession();
+            if (request !== salesRequest) return;
+            if (error || !data?.session?.access_token) throw new Error('Sessão indisponível');
+            const response = await fetch(LUCRA_API+'/me/produtos/vendas'+query,{
+                headers:{Authorization:'Bearer '+data.session.access_token},
+                cache:'no-store',signal:AbortSignal.timeout(150000)
+            });
+            if (!response.ok) throw new Error('Consulta de vendas indisponível');
+            const payload = await response.json();
+            if (request !== salesRequest) return;
+            salesByRange.set(query,payload.unidades);
+            salesStatus = '';
+        } catch {
+            if (request !== salesRequest) return;
+            salesStatus = 'Não foi possível consultar as vendas. Toque em Atualizar para tentar novamente.';
+        } finally {
+            if (request === salesRequest) {salesLoading=false;renderCatalog();}
+        }
+    }
     const refreshButton = document.getElementById('catalogRefresh');
     const warningsElement = document.getElementById('stockWarnings');
 
@@ -1656,7 +1706,7 @@ html.light .cost-warning {
         `;
     }
 
-    function catalogMarkup(p) {
+    function catalogMarkup(p, units) {
         const variants = Array.isArray(p.variantes)
             ? p.variantes
             : [];
@@ -1721,6 +1771,7 @@ html.light .cost-warning {
                         </span>
                     </div>
 
+                    ${units==null?'':`<div class="stock-detail">Vendidas no período: ${units} un.</div>`}
                     ${p.sem_custo
                         ? '<div class="cost-warning">Produto com custo não cadastrado em uma ou mais variações.</div>'
                         : ''}
@@ -1741,10 +1792,12 @@ html.light .cost-warning {
     }
 
     function renderCatalog() {
-        statusElement.textContent = filter.value === 'low' && summary ? status + ' · Ao menos uma variação com 1 a 3 unidades.' : status;
-        refreshButton.disabled = loading;
-        refreshButton.setAttribute('aria-busy', String(loading));
-        refreshButton.setAttribute('aria-label', loading ? 'Atualizando produtos' : 'Atualizar produtos');
+        document.getElementById('catalogSalesPeriodField').classList.toggle('hidden',!isSalesSort());
+        document.getElementById('catalogSalesDates').classList.toggle('hidden',!isSalesSort()||salesPeriod.value!=='custom');
+        statusElement.textContent = isSalesSort() && salesStatus ? salesStatus : status;
+        refreshButton.disabled = loading || salesLoading;
+        refreshButton.setAttribute('aria-busy', String(loading || salesLoading));
+        refreshButton.setAttribute('aria-label', loading || salesLoading ? 'Atualizando produtos' : 'Atualizar produtos');
 
         costTotal.textContent = summary
             ? money(summary.valor_estoque)
@@ -1780,32 +1833,26 @@ html.light .cost-warning {
                 .includes(search)
         );
 
-        if (filter.value === 'missing-cost') items = items.filter(p => p.sem_custo);
-        if (filter.value === 'empty') items = items.filter(p =>
-            !p.estoque_ilimitado && !p.estoque_desconhecido && p.estoque_total === 0
-        );
-        if (filter.value === 'low') items = items.filter(p =>
-            p.variantes?.some(v => !v.estoque_ilimitado && v.estoque >= 1 && v.estoque <= 3)
-        );
-
-        if (sort.value === 'stock-desc') {
-            items.sort((a, b) =>
-                Number(!!(a.estoque_ilimitado || a.estoque_desconhecido)) - Number(!!(b.estoque_ilimitado || b.estoque_desconhecido)) || b.estoque_total - a.estoque_total
-            );
-        } else if (sort.value === 'stock-asc') {
-            items.sort((a, b) =>
-                Number(!!(a.estoque_ilimitado || a.estoque_desconhecido)) - Number(!!(b.estoque_ilimitado || b.estoque_desconhecido)) || a.estoque_total - b.estoque_total
-            );
-        } else {
-            items.sort((a, b) =>
-                String(a.nome).localeCompare(
-                    String(b.nome), 'pt-BR'
-                )
-            );
-        }
+        const sales = isSalesSort() ? salesByRange.get(salesQuery()) : null;
+        const units = product => sales?.[String(product.id)] ?? 0;
+        const price = product => (product.variantes||[]).reduce((lowest,variant)=>
+            variant.preco_vigente==null ? lowest : Math.min(lowest,Number(variant.preco_vigente)),Infinity);
+        items.sort((a,b)=>{
+            const direction=sort.value.endsWith('-desc')?-1:1;
+            const byName=()=>String(a.nome).localeCompare(String(b.nome),'pt-BR');
+            if (sort.value.startsWith('stock-')) {
+                const incomplete=p=>Number(!!(p.estoque_ilimitado||p.estoque_desconhecido));
+                return incomplete(a)-incomplete(b)||direction*(a.estoque_total-b.estoque_total)||byName();
+            }
+            if (sort.value.startsWith('price-')) {
+                const first=price(a),second=price(b);
+                return Number(!Number.isFinite(first))-Number(!Number.isFinite(second))||direction*(first-second)||byName();
+            }
+            return (sales?direction*(units(a)-units(b)):0)||byName();
+        });
 
         list.innerHTML = items.length
-            ? items.map(catalogMarkup).join('')
+            ? items.map(product=>catalogMarkup(product,sales?units(product):null)).join('')
             : `<p class="product-empty">${
                 loading
                     ? 'Carregando produtos...'
@@ -1817,6 +1864,10 @@ html.light .cost-warning {
 
     function clearCatalog() {
         requestId++;
+        salesRequest++;
+        salesByRange.clear();
+        salesLoading=false;
+        salesStatus='';
         catalog = [];
         summary = null;
         loading = false;
@@ -1897,14 +1948,14 @@ html.light .cost-warning {
     renderProducts = renderCatalog;
     renderStockTotals = renderCatalog;
 
-    sort.addEventListener('change', renderCatalog);
-    filter.addEventListener('change', renderCatalog);
+    sort.addEventListener('change', () => loadSales());
+    for (const field of [salesPeriod,salesStart,salesEnd]) field.addEventListener('change', () => loadSales());
 
     document.getElementById('catalogSearch')
         .addEventListener('input', renderCatalog);
 
     document.getElementById('catalogRefresh')
-        .addEventListener('click', () => loadCatalog(true));
+        .addEventListener('click', () => {loadCatalog(true);if(isSalesSort())loadSales(true);});
 
     document.querySelectorAll('[data-page="products"]')
         .forEach(button =>
@@ -1913,7 +1964,7 @@ html.light .cost-warning {
 
     document.getElementById('viewAllProducts')
         .addEventListener('click', () => {
-            sort.value = 'name';
+            sort.value = 'stock-asc';
             renderCatalog();
             loadCatalog();
         });
