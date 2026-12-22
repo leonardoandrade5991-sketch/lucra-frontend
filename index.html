@@ -1265,10 +1265,11 @@ async function loadClients(force=false){
   let token=data.session.access_token;
   let renewed=false;
   const getClients=refresh=>fetch(LUCRA_API+'/me/clientes?acompanhamento=true'+(refresh?'&atualizar=true':''),{
-   headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(15000)
+   headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(35000)
   });
   const deadline=Date.now()+270000;
   let response;
+  let payload;
   let startRefresh=force;
   while(request===clientRequest&&Date.now()<deadline){
    try{
@@ -1284,6 +1285,10 @@ async function loadClients(force=false){
      }
     }
     startRefresh=false;
+    if(response.ok&&response.status!==202){
+     payload=await response.json();
+     break;
+    }
     if(![202,502,503,504].includes(response.status))break;
    }catch(error){
     if(!(error instanceof TypeError)&&error.name!=='TimeoutError')throw error;
@@ -1307,8 +1312,7 @@ async function loadClients(force=false){
    try{localStorage.removeItem(cacheKey)}catch{}
   }
   if(!response.ok)throw new Error('Não foi possível consultar os clientes. Use Atualizar para tentar novamente.');
-  const payload=await response.json();
-  if(!Array.isArray(payload.clientes))throw new Error('Histórico de clientes indisponível.');
+  if(!Array.isArray(payload?.clientes))throw new Error('Histórico de clientes indisponível.');
   if(request!==clientRequest)return;
   clientRows=payload.clientes;
   clientsUpdatedAt=Date.now();
