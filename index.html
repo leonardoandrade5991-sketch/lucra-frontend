@@ -405,7 +405,10 @@ html.light #refreshOrders{color:#127950}
 @media(prefers-reduced-motion:reduce){#refreshOrders[aria-busy="true"] svg{animation:none;opacity:.55}}
 #refreshOrders:focus-visible,#pendingOrdersToggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #orderSync{margin-bottom:0}
-#ordersPanel,#clientsPanel{margin-top:14px}
+#ordersPanel,#clientsPanel,.client-kpis{margin-top:14px}
+.client-kpis.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.client-kpis .number{color:var(--lucra-green)}
+#clientsPanel .orders-filters{margin:12px 0}
 .clients-sync{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
 .clients-sync .note{margin:0}
 .clients-sync .action{color:var(--lucra-green)}
@@ -505,14 +508,19 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
 <section id="clients" class="hidden">
  <div class="card">
   <div class="orders-filters">
-   <label class="field">Recorrência<select id="clientRecurrence"><option value="">Todos</option><option value="once">Uma compra</option><option value="repeat">Duas compras ou mais</option></select></label>
-   <label class="field">Ordenar por<select id="clientSort"><option value="recent">Compra mais recente</option><option value="orders">Mais pedidos</option><option value="spent">Maior valor gasto</option></select></label>
+   <label class="field orders-sort">Período<select id="clientPeriod"><option value="month">Este mês</option><option value="today">Hoje</option><option value="week">Esta semana</option><option value="previous">Mês passado</option></select></label>
   </div>
   <div class="clients-sync"><p class="note" id="clientStatus" role="status"></p><button class="action" id="refreshClients" type="button">Atualizar</button></div>
  </div>
+ <div class="client-kpis metrics" id="clientMetrics" aria-label="Indicadores de clientes">
+  <article class="card kpi"><div class="caption">Clientes que compraram</div><div class="number" data-client-metric>—</div></article>
+  <article class="card kpi"><div class="caption">Novos clientes</div><div class="number" data-client-metric>—</div></article>
+  <article class="card kpi"><div class="caption">Clientes que voltaram</div><div class="number" data-client-metric>—</div></article>
+  <article class="card kpi"><div class="caption">Clientes com 2+ compras</div><div class="number" data-client-metric>—</div></article>
+ </div>
  <div class="card" id="clientsPanel">
-  <h2>Lista de clientes</h2>
-  <label class="field order-search-label">Buscar cliente<input id="clientSearch" placeholder="Nome do cliente" autocomplete="off"></label>
+  <div class="order-header-top"><h2>Top 10 clientes</h2></div>
+  <div class="orders-filters"><label class="field orders-sort">Ranking<select id="clientSort"><option value="spent">Mais gastaram</option><option value="orders">Mais compraram</option></select></label></div>
   <div id="clientList" class="orders-list"></div>
  </div>
 </section>
@@ -713,14 +721,14 @@ const ordersStart=document.getElementById('ordersStart');
 const ordersEnd=document.getElementById('ordersEnd');
 const orderTime=new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
 let pendingOrdersOnly=false;
-function selectedOrdersRange(){
+function selectedOrdersRange(period=ordersPeriod.value){
  const parts=new Intl.DateTimeFormat('en',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'America/Sao_Paulo'}).formatToParts();
  const part=type=>Number(parts.find(item=>item.type===type).value);
  const year=part('year'),month=part('month')-1,day=part('day');
  const today=new Date(Date.UTC(year,month,day));
  const iso=date=>date.toISOString().slice(0,10);
  const end=iso(today);
- switch(ordersPeriod.value){
+ switch(period){
   case 'today':return [end,end];
   case 'week':return [iso(new Date(Date.UTC(year,month,day-(today.getUTCDay()+6)%7))),end];
   case 'previous':return [iso(new Date(Date.UTC(year,month-1,1))),iso(new Date(Date.UTC(year,month,0)))];
@@ -1169,32 +1177,46 @@ let clientRequest=0;
 let clientLoading=false;
 let clientStatus='Aguardando consulta.';
 const clientsList=document.getElementById('clientList');
-const normalizeClientName=value=>String(value||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR');
-
+const clientDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+function summarizeClients(clients,range){
+ const [start,end]=range;
+ return clients.flatMap(client=>{
+  const dated=client.pedidos.flatMap(order=>{
+   const date=new Date(order.data);
+   return order.data&&Number.isFinite(date.getTime())?[{order,date,day:clientDay.format(date)}]:[];
+  });
+  const selected=dated.filter(item=>start<=item.day&&item.day<=end);
+  if(!selected.length)return [];
+  const returning=dated.some(item=>item.day<start);
+  const latest=selected.reduce((last,item)=>item.date>last?item.date:last,selected[0].date);
+  return [{...client,returning,count:selected.length,latest,
+   periodTotal:selected.reduce((sum,item)=>sum+(item.order.valor_pago==null?0:Math.round(item.order.valor_pago*100)),0)/100,
+   partial:selected.some(item=>item.order.valor_pago==null)}];
+ });
+}
 function renderClients(){
  document.getElementById('clientStatus').textContent=clientStatus;
  document.getElementById('refreshClients').disabled=clientLoading;
- const name=normalizeClientName(document.getElementById('clientSearch').value.trim());
- const recurrence=document.getElementById('clientRecurrence').value;
- const sort=document.getElementById('clientSort').value;
- const listed=(clientRows||[]).filter(client=>
-  normalizeClientName(client.nome).includes(name)&&
-  (!recurrence||(recurrence==='once'?client.pedidos.length===1:client.pedidos.length>1))
- ).sort((a,b)=>{
-  const recent=Date.parse(b.ultima_compra)-Date.parse(a.ultima_compra);
-  if(sort==='orders')return b.pedidos.length-a.pedidos.length||recent;
-  if(sort==='spent')return Number(a.total_parcial)-Number(b.total_parcial)||b.total-a.total||recent;
-  return recent;
+ const period=document.getElementById('clientPeriod').value;
+ const range=selectedOrdersRange(period);
+ const listed=summarizeClients(clientRows||[],range);
+ const repeat=listed.filter(client=>client.count>1).length;
+ const returning=listed.filter(client=>client.returning).length;
+ const metrics=[listed.length,listed.length-returning,returning,repeat];
+ document.querySelectorAll('[data-client-metric]').forEach((item,index)=>{
+  item.textContent=clientRows?metrics[index].toLocaleString('pt-BR'):'—';
  });
- clientsList.innerHTML=listed.length?listed.map(client=>`
+ const byOrders=document.getElementById('clientSort').value==='orders';
+ listed.sort((a,b)=>(byOrders?b.count-a.count:Number(a.partial)-Number(b.partial)||b.periodTotal-a.periodTotal)||b.latest-a.latest||String(a.id).localeCompare(String(b.id)));
+ clientsList.innerHTML=listed.length?listed.slice(0,10).map((client,index)=>`
   <details class="order-entry client-entry" data-client="${escapeHTML(client.id)}">
-   <summary><div class="order-top"><strong>${escapeHTML(client.nome||'Cliente sem nome')}</strong></div>
-    <div class="order-name">Última compra · ${formatOrderDate(client.ultima_compra)}</div>
-    <div class="client-stats"><div><small>Pedidos pagos</small><b>${client.pedidos.length}</b></div><div><small>${client.total_parcial?'Total gasto parcial':'Total gasto'}</small><b class="client-spent">${money(client.total)}</b></div></div>
+   <summary><div class="order-top"><strong>${index+1}º · ${escapeHTML(client.nome||'Cliente sem nome')}</strong></div>
+    <div class="order-name">Última compra · ${formatOrderDate(client.latest)}</div>
+    <div class="client-stats"><div><small>Pedidos pagos</small><b>${client.count}</b></div><div><small>${client.partial?'Total gasto parcial':'Total gasto'}</small><b class="client-spent">${money(client.periodTotal)}</b></div></div>
     <div class="order-view">Ver histórico ⌄</div>
    </summary>
    <div class="client-history"><h3>Histórico de pedidos</h3><div class="orders-list" data-client-history></div></div>
-  </details>`).join(''):(clientRows?'<p class="note">Nenhum cliente corresponde aos filtros.</p>':'');
+  </details>`).join(''):(clientRows?'<p class="note">Nenhum cliente comprou no período selecionado.</p>':'');
 }
 
 async function loadClients(force=false){
@@ -1236,8 +1258,7 @@ clientsList.addEventListener('toggle',event=>{
  const client=clientRows.find(item=>item.id===card.dataset.client);
  if(client)history.innerHTML=client.pedidos.map(orderCard).join('');
 },true);
-document.getElementById('clientSearch').addEventListener('input',renderClients);
-for(const id of ['clientRecurrence','clientSort'])document.getElementById(id).addEventListener('change',renderClients);
+for(const id of ['clientPeriod','clientSort'])document.getElementById(id).addEventListener('change',renderClients);
 document.getElementById('refreshClients').addEventListener('click',()=>loadClients(true));
 renderOrders();
 const financeMonth=document.getElementById('financeMonth');
