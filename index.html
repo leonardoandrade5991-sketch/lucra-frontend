@@ -411,6 +411,8 @@ html.light .page-refresh{color:#127950}
 .region-metric{color:var(--lucra-green)}
 .region-city{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #292929}
 .region-city:last-child{border-bottom:0}
+.region-shipping{margin-top:16px}
+.region-shipping .region-share{display:block;margin-top:3px}
 .region-city span:last-child{text-align:right}
 #ordersPanel,#clientsPanel,.client-kpis{margin-top:14px}
 #products .stock-metrics{grid-template-columns:1fr;margin-bottom:14px}
@@ -550,7 +552,7 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
  </div>
  <div class="card" id="regionPanel">
   <h2>Ranking de estados</h2>
-  <p class="sub">Destino de entrega · Toque em um estado para ver as cidades.</p>
+  <p class="sub">Destino de entrega · Toque em um estado para ver cidades e envios.</p>
   <div class="orders-list" id="regionList"></div>
  </div>
 </section>
@@ -1395,16 +1397,24 @@ function renderRegions(){
  const incomplete=mode==='receita'&&regionData.estados.some(estado=>estado.parcial);
  const value=item=>mode==='pedidos'?regionNumber.format(item.pedidos)+(item.pedidos===1?' pedido':' pedidos'):money(item.receita)+(item.parcial?' (parcial)':'');
  const share=amount=>total>0?regionPercent.format(amount/total)+(incomplete?' do total apurado':' do total'):'';
+ const freight=item=>item.frete_medio==null?'—':money(item.frete_medio);
  const states=[...regionData.estados].sort(compare);
  list.innerHTML=states.length?states.map((estado,index)=>`
   <details class="order-entry client-entry">
    <summary>
     <div class="order-top"><strong>${index+1}º · ${escapeHTML(estado.nome)}</strong><strong class="region-metric">${value(estado)}</strong></div>
     <div class="region-share">${share(estado[mode])}</div>
-    <div class="order-view">Ver cidades ⌄</div>
+    <div class="region-share">Frete médio cobrado · ${freight(estado)}</div>
+    <div class="order-view">Ver cidades e envios ⌄</div>
    </summary>
    <div class="client-history"><h3>Cidades</h3>
     ${[...estado.cidades].sort(compare).map(cidade=>`<div class="region-city"><span>${escapeHTML(cidade.nome)}</span><span class="region-metric">${value(cidade)}</span></div>`).join('')}
+    <section class="region-shipping" aria-label="Formas de envio">
+     <h3>Formas de envio</h3>
+     ${[...(estado.envios||[])].sort((a,b)=>b.pedidos-a.pedidos||a.nome.localeCompare(b.nome,'pt-BR')).map(envio=>`
+      <div class="region-city"><span>${escapeHTML(envio.nome)}</span><span><strong>${regionNumber.format(envio.pedidos)} ${envio.pedidos===1?'pedido':'pedidos'}</strong><small class="region-share">Frete médio · ${freight(envio)}</small></span></div>
+     `).join('')||'<p class="note">Formas de envio indisponíveis.</p>'}
+    </section>
    </div>
   </details>`).join(''):'<p class="note">Nenhum pedido pago no período.</p>';
 }
