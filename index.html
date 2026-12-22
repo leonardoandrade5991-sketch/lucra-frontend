@@ -407,13 +407,13 @@ html.light .page-refresh{color:#127950}
 #orderSync{margin-bottom:0}
 #ordersPanel,#clientsPanel,.client-kpis{margin-top:14px}
 .client-kpis.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.client-kpis .client-total{grid-column:1/-1}
 .client-kpis .number{color:var(--lucra-green)}
 #clients .client-drill{position:relative;text-align:left;color:inherit}
 .client-drill .caption,.client-drill .number{display:block}
 .client-drill-arrow{position:absolute;bottom:12px;right:12px;color:var(--lucra-green)}
 .client-drill[aria-pressed=true]{outline:1px solid var(--lucra-green)}
 .client-drill:disabled{cursor:default}
-#clientFrequencyControl{margin:12px 0}
 #clientsPanel .orders-filters{margin:12px 0}
 .client-entry>summary{cursor:pointer;list-style:none;padding:14px}
 .client-entry>summary::-webkit-details-marker{display:none}
@@ -516,15 +516,13 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
   <p class="note" id="clientStatus" role="status"></p>
  </div>
  <div class="client-kpis metrics" id="clientMetrics" aria-label="Indicadores de clientes">
-  <article class="card kpi"><div class="caption">Clientes que compraram</div><div class="number" data-client-metric>—</div></article>
+  <article class="card kpi client-total"><div class="caption">Clientes no período</div><div class="number" data-client-metric>—</div></article>
   <article class="card kpi"><div class="caption">Novos clientes</div><div class="number" data-client-metric>—</div></article>
   <button type="button" class="card kpi client-drill" data-client-group="returning" aria-controls="clientsPanel" aria-pressed="false" disabled><span class="caption">Clientes que voltaram</span><span class="number" data-client-metric>—</span><span class="client-drill-arrow" aria-hidden="true">→</span></button>
-  <button type="button" class="card kpi client-drill" data-client-group="repeat" aria-controls="clientsPanel" aria-pressed="false" disabled><span class="caption">Clientes com 2+ compras</span><span class="number" data-client-metric>—</span><span class="client-drill-arrow" aria-hidden="true">→</span></button>
  </div>
  <div class="card" id="clientsPanel">
-  <div class="order-header-top"><h2 id="clientListTitle" tabindex="-1">Top 10 clientes</h2><button type="button" class="action hidden" id="clientBack">Voltar ao Top 10</button></div>
-  <div class="orders-filters" id="clientRankingControl"><label class="field orders-sort">Ranking<select id="clientSort"><option value="spent">Mais gastaram</option><option value="orders">Mais compraram</option></select></label></div>
-  <div class="orders-filters hidden" id="clientFrequencyControl"><label class="field orders-sort">Compras no período<select id="clientFrequency"><option value="2">2 ou mais compras</option><option value="3">3 ou mais compras</option></select></label></div>
+  <div class="order-header-top"><h2 id="clientListTitle" tabindex="-1">Top 10 clientes</h2></div>
+  <div class="orders-filters"><label class="field orders-sort">Ver clientes<select id="clientSort"><option value="spent">Mais gastaram</option><option value="orders">Mais compraram</option><option value="returning">Voltaram</option></select></label></div>
   <div id="clientList" class="orders-list"></div>
  </div>
 </section>
@@ -1177,7 +1175,9 @@ document.querySelector('.main').addEventListener('click',e=>{
  if(open) loadOrderPayment(detail.querySelector('[data-payment-order]'));
 });
 let clientRows=null;
-let clientGroup='';
+let clientsUpdatedAt=0;
+const clientsCachePrefix='lucra:clients:v1:';
+const clientsFreshFor=5*60*1000;
 let clientHistoryOrders=[];
 let clientRequest=0;
 let clientLoading=false;
@@ -1209,32 +1209,30 @@ function renderClients(){
  const period=document.getElementById('clientPeriod').value;
  const range=selectedOrdersRange(period);
  const listed=summarizeClients(clientRows||[],range);
- const repeat=listed.filter(client=>client.count>1).length;
- const returning=listed.filter(client=>client.returning).length;
- const metrics=[listed.length,listed.length-returning,returning,repeat];
+ const returned=listed.filter(client=>client.returning);
+ const metrics=[listed.length,listed.length-returned.length,returned.length];
  document.querySelectorAll('[data-client-metric]').forEach((item,index)=>{
   item.textContent=clientRows?metrics[index].toLocaleString('pt-BR'):'—';
  });
- const threshold=Number(document.getElementById('clientFrequency').value);
- const grouped=clientGroup==='returning'?listed.filter(client=>client.returning):
-  clientGroup==='repeat'?listed.filter(client=>client.count>=threshold):listed;
- document.getElementById('clientListTitle').textContent=clientGroup==='returning'?'Clientes que voltaram · '+grouped.length:
-  clientGroup==='repeat'?'Clientes com '+threshold+'+ compras · '+grouped.length:'Top 10 clientes';
- document.getElementById('clientRankingControl').classList.toggle('hidden',!!clientGroup);
- document.getElementById('clientFrequencyControl').classList.toggle('hidden',clientGroup!=='repeat');
- document.getElementById('clientBack').classList.toggle('hidden',!clientGroup);
- document.querySelectorAll('[data-client-group]').forEach(button=>{
-  button.disabled=!clientRows;
-  button.setAttribute('aria-pressed',String(clientGroup===button.dataset.clientGroup));
+ const mode=document.getElementById('clientSort').value;
+ const returning=mode==='returning';
+ document.getElementById('clientListTitle').textContent=returning?'Clientes que voltaram · '+returned.length:'Top 10 clientes';
+ const button=document.querySelector('[data-client-group="returning"]');
+ button.disabled=!clientRows;
+ button.setAttribute('aria-pressed',String(returning));
+ const grouped=returning?returned:listed;
+ grouped.sort((a,b)=>{
+  const recent=b.latest-a.latest;
+  const ranking=mode==='orders'?b.count-a.count:mode==='spent'?Number(a.partial)-Number(b.partial)||b.periodTotal-a.periodTotal:0;
+  return ranking||recent||String(a.id).localeCompare(String(b.id));
  });
- const byOrders=clientGroup==='repeat'||(!clientGroup&&document.getElementById('clientSort').value==='orders');
- grouped.sort((a,b)=>(byOrders?b.count-a.count:Number(a.partial)-Number(b.partial)||b.periodTotal-a.periodTotal)||b.latest-a.latest||String(a.id).localeCompare(String(b.id)));
- const visible=clientGroup?grouped:grouped.slice(0,10);
+ const visible=returning?grouped:grouped.slice(0,10);
+ const openClients=new Set([...clientsList.querySelectorAll('.client-entry[open]')].map(card=>card.dataset.client));
  clientsList.innerHTML=visible.length?visible.map((client,index)=>`
-  <details class="order-entry client-entry" data-client="${escapeHTML(client.id)}">
-   <summary><div class="order-top"><strong>${clientGroup?'':(index+1)+'º · '}${escapeHTML(client.nome||'Cliente sem nome')}</strong></div>
+  <details class="order-entry client-entry" data-client="${escapeHTML(client.id)}"${openClients.has(client.id)?' open':''}>
+   <summary><div class="order-top"><strong>${returning?'':(index+1)+'º · '}${escapeHTML(client.nome||'Cliente sem nome')}</strong></div>
     <div class="order-name">Última compra · ${formatOrderDate(client.latest)}</div>
-    <div class="client-stats"><div><small>Pedidos pagos</small><b>${client.count}</b></div><div><small>${client.partial?'Total gasto parcial':'Total gasto'}</small><b class="client-spent">${money(client.periodTotal)}</b></div></div>
+    <div class="client-stats"><div><small>Pedidos no período</small><b>${client.count}</b><small>${client.pedidos.length} no histórico</small></div><div><small>${client.partial?'Total gasto parcial':'Total gasto'}</small><b class="client-spent">${money(client.periodTotal)}</b></div></div>
     <div class="order-view">Ver histórico ⌄</div>
    </summary>
    <div class="client-history"><h3>Histórico de pedidos</h3><div class="orders-list" data-client-history></div></div>
@@ -1242,14 +1240,28 @@ function renderClients(){
 }
 
 async function loadClients(force=false){
- if(!lucraAuth||clientLoading||(!force&&clientRows))return;
+ if(!lucraAuth||clientLoading||(!force&&clientRows&&Date.now()-clientsUpdatedAt<clientsFreshFor))return;
  const request=++clientRequest;
  clientLoading=true;
- clientStatus='Consultando o histórico de compras…';
+ clientStatus=clientRows?'Atualizando em segundo plano…':'Consultando o histórico de compras…';
  renderClients();
  try{
   const {data,error}=await lucraAuth.auth.getSession();
   if(error||!data?.session?.access_token)throw new Error('Sessão indisponível. Entre novamente para consultar os clientes.');
+  if(request!==clientRequest)return;
+  const cacheKey=clientsCachePrefix+data.session.user.id;
+  if(!clientRows){
+   try{
+    const saved=JSON.parse(localStorage.getItem(cacheKey));
+    if(Number.isFinite(saved?.updatedAt)&&Array.isArray(saved?.clientes)){
+     clientRows=saved.clientes;
+     clientsUpdatedAt=saved.updatedAt;
+     clientHistoryOrders=clientRows.flatMap(client=>client.pedidos);
+     clientStatus='Dados salvos · Atualizando em segundo plano…';
+     renderClients();
+    }
+   }catch{}
+  }
   let token=data.session.access_token;
   let renewed=false;
   const getClients=refresh=>fetch(LUCRA_API+'/me/clientes?acompanhamento=true'+(refresh?'&atualizar=true':''),{
@@ -1278,7 +1290,7 @@ async function loadClients(force=false){
     response=null;
    }
    if(request!==clientRequest)return;
-   clientStatus='Sincronizando o histórico com a Nuvemshop…';
+   clientStatus=clientRows?'Dados salvos · Atualizando em segundo plano…':'Sincronizando o histórico com a Nuvemshop…';
    document.getElementById('clientStatus').textContent=clientStatus;
    if(response?.status===502){
     const failure=await response.json().catch(()=>null);
@@ -1288,15 +1300,23 @@ async function loadClients(force=false){
   }
   if(request!==clientRequest)return;
   if(!response||response.status===202)throw new Error('O histórico ainda está sincronizando. Toque em Atualizar para tentar novamente.');
+  if(response.status===401||response.status===403){
+   clientRows=null;
+   clientHistoryOrders=[];
+   clientsUpdatedAt=0;
+   try{localStorage.removeItem(cacheKey)}catch{}
+  }
   if(!response.ok)throw new Error('Não foi possível consultar os clientes. Use Atualizar para tentar novamente.');
   const payload=await response.json();
   if(!Array.isArray(payload.clientes))throw new Error('Histórico de clientes indisponível.');
   if(request!==clientRequest)return;
   clientRows=payload.clientes;
+  clientsUpdatedAt=Date.now();
+  try{localStorage.setItem(cacheKey,JSON.stringify({updatedAt:clientsUpdatedAt,clientes:clientRows}))}catch{}
   clientHistoryOrders=clientRows.flatMap(client=>client.pedidos);
   clientStatus=clientRows.length?'Histórico de pedidos pagos · Nuvemshop':'Nenhum cliente com pedido pago encontrado.';
  }catch(error){
-  if(request===clientRequest)clientStatus=error instanceof TypeError?'Não foi possível conectar à API. Use Atualizar para tentar novamente.':error.message;
+  if(request===clientRequest)clientStatus=clientRows?'Dados salvos · Não foi possível atualizar agora.':error instanceof TypeError?'Não foi possível conectar à API. Use Atualizar para tentar novamente.':error.message;
  }finally{
   if(request===clientRequest){clientLoading=false;renderClients()}
  }
@@ -1309,19 +1329,12 @@ clientsList.addEventListener('toggle',event=>{
  const client=clientRows.find(item=>item.id===card.dataset.client);
  if(client)history.innerHTML=client.pedidos.map(orderCard).join('');
 },true);
-document.querySelectorAll('[data-client-group]').forEach(button=>button.addEventListener('click',()=>{
- clientGroup=button.dataset.clientGroup;
- document.getElementById('clientFrequency').value='2';
+document.querySelector('[data-client-group="returning"]').addEventListener('click',()=>{
+ document.getElementById('clientSort').value='returning';
  renderClients();
  document.getElementById('clientListTitle').focus();
-}));
-document.getElementById('clientBack').addEventListener('click',()=>{
- const previous=clientGroup;
- clientGroup='';
- renderClients();
- document.querySelector('[data-client-group="'+previous+'"]').focus();
 });
-for(const id of ['clientPeriod','clientSort','clientFrequency'])document.getElementById(id).addEventListener('change',renderClients);
+for(const id of ['clientPeriod','clientSort'])document.getElementById(id).addEventListener('change',renderClients);
 document.getElementById('refreshClients').addEventListener('click',()=>loadClients(true));
 renderOrders();
 const financeMonth=document.getElementById('financeMonth');
@@ -2657,7 +2670,14 @@ html.light .cost-warning {
 
                 clientRequest++;
                 clientRows=null;
-                clientGroup='';
+                clientsUpdatedAt=0;
+                if(dashboardUser||event==='SIGNED_OUT')try{
+                    for(let index=localStorage.length-1;index>=0;index--){
+                        const key=localStorage.key(index);
+                        if(key?.startsWith(clientsCachePrefix))localStorage.removeItem(key);
+                    }
+                }catch{}
+                document.getElementById('clientSort').value='spent';
                 clientHistoryOrders=[];
                 clientLoading=false;
                 document.getElementById("clientList").replaceChildren();
