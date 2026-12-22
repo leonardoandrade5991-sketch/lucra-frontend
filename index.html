@@ -1250,15 +1250,44 @@ async function loadClients(force=false){
  try{
   const {data,error}=await lucraAuth.auth.getSession();
   if(error||!data?.session?.access_token)throw new Error('Sessão indisponível. Entre novamente para consultar os clientes.');
-  const getClients=token=>fetch(LUCRA_API+'/me/clientes',{
-   headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(90000)
+  let token=data.session.access_token;
+  let renewed=false;
+  const getClients=refresh=>fetch(LUCRA_API+'/me/clientes?acompanhamento=true'+(refresh?'&atualizar=true':''),{
+   headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(15000)
   });
-  let response=await getClients(data.session.access_token);
-  if(response.status===401&&request===clientRequest){
-   const refreshed=await lucraAuth.auth.refreshSession();
-   const session=refreshed.data?.session;
-   if(session?.user.id===data.session.user.id&&session.access_token)response=await getClients(session.access_token);
+  const deadline=Date.now()+270000;
+  let response;
+  let startRefresh=force;
+  while(request===clientRequest&&Date.now()<deadline){
+   try{
+    response=await getClients(startRefresh);
+    if(response.status===401&&!renewed&&request===clientRequest){
+     renewed=true;
+     const refreshed=await lucraAuth.auth.refreshSession();
+     const session=refreshed.data?.session;
+     if(request!==clientRequest)return;
+     if(session?.user.id===data.session.user.id&&session.access_token){
+      token=session.access_token;
+      response=await getClients(startRefresh);
+     }
+    }
+    startRefresh=false;
+    if(![202,502,503,504].includes(response.status))break;
+   }catch(error){
+    if(!(error instanceof TypeError)&&error.name!=='TimeoutError')throw error;
+    response=null;
+   }
+   if(request!==clientRequest)return;
+   clientStatus='Sincronizando o histórico com a Nuvemshop…';
+   document.getElementById('clientStatus').textContent=clientStatus;
+   if(response?.status===502){
+    const failure=await response.json().catch(()=>null);
+    if(failure?.detail==='Falha ao sincronizar o histórico de clientes')break;
+   }
+   await new Promise(resolve=>setTimeout(resolve,5000));
   }
+  if(request!==clientRequest)return;
+  if(!response||response.status===202)throw new Error('O histórico ainda está sincronizando. Toque em Atualizar para tentar novamente.');
   if(!response.ok)throw new Error('Não foi possível consultar os clientes. Use Atualizar para tentar novamente.');
   const payload=await response.json();
   if(!Array.isArray(payload.clientes))throw new Error('Histórico de clientes indisponível.');
