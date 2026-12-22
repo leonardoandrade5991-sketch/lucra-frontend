@@ -410,6 +410,7 @@ html.light .page-refresh{color:#127950}
 .region-share{font-size:13px;color:#a4b0b3}
 .region-summary-metrics{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px;margin:12px 0}
 .region-summary-metrics span,.region-summary-metrics strong{display:block}
+.region-percent{display:block;font-size:11px;line-height:1.3;color:#a4b0b3;font-weight:400}
 #regionList .region-summary-metrics strong{font-size:clamp(17px,5vw,24px);line-height:1.2;margin:4px 0;font-variant-numeric:tabular-nums}
 .region-freight{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:10px 0;border-block:1px solid #292929;color:#a4b0b3;font-size:13px}
 .region-freight strong{color:#edf2f6;font-size:16px;white-space:nowrap}
@@ -1421,10 +1422,11 @@ function renderRegions(){
  if(!regionData){list.replaceChildren();return}
  const mode=regionSort.value;
  const compare=(a,b)=>b[mode]-a[mode]||a.nome.localeCompare(b.nome,'pt-BR');
- const total=regionData.estados.reduce((sum,estado)=>sum+estado.receita,0);
+ const totalRevenue=regionData.estados.reduce((sum,estado)=>sum+estado.receita,0);
+ const totalOrders=regionData.estados.reduce((sum,estado)=>sum+estado.pedidos,0);
  const incomplete=regionData.estados.some(estado=>estado.parcial);
  const value=item=>mode==='pedidos'?regionNumber.format(item.pedidos)+(item.pedidos===1?' pedido':' pedidos'):money(item.receita)+(item.parcial?' (parcial)':'');
- const share=amount=>total>0?regionPercent.format(amount/total)+(incomplete?' do faturamento apurado':' do faturamento total'):'';
+ const share=(amount,total,label)=>total>0?regionPercent.format(amount/total)+' '+label:'—';
  const freight=item=>item.frete_medio==null?'—':money(item.frete_medio);
  const states=[...regionData.estados].sort(compare);
  list.innerHTML=states.length?states.map((estado,index)=>`
@@ -1432,8 +1434,8 @@ function renderRegions(){
    <summary>
     <div class="order-top"><strong>${index+1}º · ${escapeHTML(estado.nome)}</strong></div>
     <div class="region-summary-metrics">
-     <div><span class="region-share">Faturamento${estado.parcial?' parcial':''}</span><strong class="region-metric">${money(estado.receita)}</strong><span class="region-share">${share(estado.receita)}</span></div>
-     <div><span class="region-share">Pedidos pagos</span><strong>${regionNumber.format(estado.pedidos)}</strong></div>
+     <div><span class="region-share">Faturamento${estado.parcial?' parcial':''}</span><strong class="region-metric">${money(estado.receita)}</strong><small class="region-percent">${share(estado.receita,totalRevenue,incomplete?'do apurado':'do total')}</small></div>
+     <div><span class="region-share">Pedidos pagos</span><strong>${regionNumber.format(estado.pedidos)}</strong><small class="region-percent">${share(estado.pedidos,totalOrders,'do total')}</small></div>
     </div>
     <div class="region-freight"><span>Frete médio cobrado</span><strong>${freight(estado)}</strong></div>
     <div class="order-view">Ver cidades e envios ⌄</div>
