@@ -405,7 +405,22 @@ html.light #refreshOrders{color:#127950}
 @media(prefers-reduced-motion:reduce){#refreshOrders[aria-busy="true"] svg{animation:none;opacity:.55}}
 #refreshOrders:focus-visible,#pendingOrdersToggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #orderSync{margin-bottom:0}
-#ordersPanel{margin-top:14px}
+#ordersPanel,#clientsPanel{margin-top:14px}
+.clients-sync{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.clients-sync .note{margin:0}
+.clients-sync .action{color:var(--lucra-green)}
+.client-entry>summary{cursor:pointer;list-style:none;padding:14px}
+.client-entry>summary::-webkit-details-marker{display:none}
+.client-entry>summary:focus-visible{outline:2px solid var(--lucra-green);outline-offset:-2px}
+.client-entry .client-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.client-stats small{display:block;color:#a4b0b3;margin-bottom:4px}
+.client-stats b{font-size:clamp(17px,5vw,22px)}
+.client-stats .client-spent{color:var(--lucra-green)}
+.client-history{border-top:1px solid #292929;padding:12px}
+.client-history h3{font-size:1rem;margin:0 0 10px}
+#clients .order-values{grid-template-columns:repeat(2,minmax(0,1fr))}
+#clients [data-order-result]:not(.order-pending){color:var(--lucra-green)}
+#clients .order-breakdown .order-total span,#clients .order-breakdown .order-total strong:not(.order-pending){color:var(--lucra-green)}
 #orders .order-values{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-top:4px;
 }
@@ -452,7 +467,7 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
 </div></div>
 <div id="lucraApp">
 <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true"><symbol id="ico-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="ico-products" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="M3 7v10l9 5 9-5V7M12 12v10"/></symbol><symbol id="ico-orders" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/><path d="M2 3h2l3 13h12l3-10H5"/></symbol><symbol id="ico-finance" viewBox="0 0 24 24"><path d="M16 7.5C15 6.5 13.5 6 12 6c-2.5 0-4 1.2-4 3 0 4.5 8 1.5 8 6 0 1.8-1.5 3-4 3-1.7 0-3.2-.5-4.2-1.5M12 3v18"/></symbol><symbol id="ico-settings" viewBox="0 0 24 24"><path d="M10.3 2h3.4l.6 2.4 1.8.8 2.1-1.3 2.4 2.4-1.3 2.1.8 1.8 2.4.6v3.4l-2.4.6-.8 1.8 1.3 2.1-2.4 2.4-2.1-1.3-1.8.8-.6 2.4h-3.4l-.6-2.4-1.8-.8-2.1 1.3-2.4-2.4 1.3-2.1-.8-1.8L2 13.7v-3.4l2.4-.6.8-1.8-1.3-2.1 2.4-2.4 2.1 1.3 1.8-.8L10.3 2Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="ico-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="ico-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="ico-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol><symbol id="ico-people" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M20 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/><circle cx="10" cy="7" r="4"/></symbol><symbol id="ico-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol><symbol id="ico-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/></symbol><symbol id="ico-truck" viewBox="0 0 24 24"><path d="M3 5h11v12H3zM14 9h4l4 4v4h-8"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></symbol><symbol id="ico-tag" viewBox="0 0 24 24"><path d="M20 3H12L3 12l9 9 9-9V4a1 1 0 0 0-1-1Z"/><circle cx="16.5" cy="7.5" r="1"/></symbol><symbol id="ico-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol><symbol id="ico-warehouse" viewBox="0 0 24 24"><path d="m3 10 9-6 9 6v11H3zM7 21v-8h10v8M7 17h10"/></symbol><symbol id="ico-bars" viewBox="0 0 24 24"><path d="M5 20v-5M10 20V9M15 20V5M20 20V2"/></symbol><symbol id="ico-coins" viewBox="0 0 24 24"><ellipse cx="9" cy="6" rx="6" ry="3"/><path d="M3 6v4c0 1.7 2.7 3 6 3s6-1.3 6-3V6M3 10v4c0 1.7 2.7 3 6 3M3 14v4c0 1.7 2.7 3 6 3"/><ellipse cx="18" cy="13" rx="4" ry="2"/><path d="M14 13v6c0 1.1 1.8 2 4 2s4-.9 4-2v-6"/></symbol><symbol id="ico-trend" viewBox="0 0 24 24"><path d="m3 18 6-6 4 4 8-9M15 7h6v6"/></symbol><symbol id="ico-wallet" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18M21 12h-5a2 2 0 0 0 0 4h5"/></symbol><symbol id="ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="ico-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M7 3v4M17 3v4"/></symbol><symbol id="ico-exit" viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></symbol><symbol id="ico-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol></svg>
-<div class="app"><button id="menuBackdrop" class="drawer-backdrop" type="button" tabindex="-1" aria-label="Fechar menu" aria-hidden="true"></button><aside class="sidebar" id="lucraSidebar"><div class="sidebar-head"><div class="logo"><span class="lucra-brand-mark"><img src="./lucra-logo-v1.png" alt="Lucra." width="2172" height="724"></span></div><button type="button" class="drawer-close" id="drawerClose" aria-label="Fechar menu"><svg class="nav-icon" aria-hidden="true"><use href="#ico-close"/></svg></button></div><nav class="nav" id="desktopNav" aria-label="Menu principal"><button type="button" data-page="orders" class="nav-root active" aria-current="page"><svg class="nav-icon" aria-hidden="true"><use href="#ico-orders"/></svg><span>Pedidos</span></button><button type="button" data-page="settings" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-settings"/></svg><span>Configurações</span></button></nav></aside>
+<div class="app"><button id="menuBackdrop" class="drawer-backdrop" type="button" tabindex="-1" aria-label="Fechar menu" aria-hidden="true"></button><aside class="sidebar" id="lucraSidebar"><div class="sidebar-head"><div class="logo"><span class="lucra-brand-mark"><img src="./lucra-logo-v1.png" alt="Lucra." width="2172" height="724"></span></div><button type="button" class="drawer-close" id="drawerClose" aria-label="Fechar menu"><svg class="nav-icon" aria-hidden="true"><use href="#ico-close"/></svg></button></div><nav class="nav" id="desktopNav" aria-label="Menu principal"><button type="button" data-page="orders" class="nav-root active" aria-current="page"><svg class="nav-icon" aria-hidden="true"><use href="#ico-orders"/></svg><span>Pedidos</span></button><button type="button" data-page="clients" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-people"/></svg><span>Clientes</span></button><button type="button" data-page="settings" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-settings"/></svg><span>Configurações</span></button></nav></aside>
 <main class="main"><button type="button" class="header-menu" id="mobileMenuBtn" aria-controls="lucraSidebar" aria-expanded="false" aria-label="Abrir menu"><svg class="nav-icon" aria-hidden="true"><use href="#ico-menu"/></svg></button><div class="top"><div class="page-heading"><div><h1 id="heading" tabindex="-1">Pedidos</h1><p class="muted" id="description">Consulte os pedidos da sua loja.</p></div><button type="button" id="refreshOrders" aria-label="Atualizar pedidos" title="Atualizar pedidos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button></div><div class="controls"><div id="period" class="quick-period" role="group" aria-label="Período" data-value="mes_atual"><button type="button" data-period="mes_atual" aria-pressed="true">Mês</button><button type="button" data-period="semana_atual" aria-pressed="false">Semana</button><button type="button" data-period="hoje" aria-pressed="false">Hoje</button></div></div></div>
 <section id="overview" class="hidden"><div class="metrics"><article class="card kpi"><div class="caption">Faturamento</div><div class="number" id="revenue">R$ 231,90</div><div class="hint">Receita demonstrativa</div></article><article class="card kpi"><div class="caption">Pedidos pagos</div><div class="number" id="paid">2</div><div class="hint">Pedidos de teste</div></article><article class="card kpi"><div class="caption">Ticket médio</div><div class="number" id="ticket">R$ 115,95</div><div class="hint">Por pedido pago</div></article><article class="card kpi"><div class="caption">Lucro estimado</div><div class="number" id="profit">—</div><div class="hint">Configure os custos</div></article></div>
 <span id="goalHomeAnchor" hidden></span><article class="card goal-card" title="Meta do mês atual, independente do filtro de período. Salva neste navegador."><div class="goal-head"><h2>Meta de faturamento</h2><button id="goalEditBtn" type="button">Editar meta</button></div><div class="goal-main"><div><span class="goal-label" id="goalLabel">Faltam para atingir a meta</span><span class="goal-amount" id="goalAmount">—</span></div><span class="goal-percent" id="goalPercent">—</span></div><div class="goal-track"><div class="goal-progress" id="goalProgress"></div></div><div class="goal-bottom"><span id="goalEarned">—</span></div><div class="goal-daily"><span class="goal-days" id="goalDays">Meta diária</span><strong class="goal-daily-value" id="goalRemaining">—</strong></div><div class="goal-edit hidden" id="goalEditor"><label class="field">Meta mensal (R$)<input id="goalInput" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Ex.: 10000"></label><button id="goalSave" type="button">Salvar meta</button></div> </article>
@@ -486,6 +501,20 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
 <div class="card full hidden" data-finance-panel="expenses"><div class="card-head"><h2>Gastos fixos mensais</h2><span class="muted" style="font-size:12px">Repetem todo mês</span></div><p class="sub">Cadastre uma vez. Os valores passam a valer no mês escolhido e nos próximos; alterações futuras preservam os meses anteriores.</p><div id="fixedList"></div><div class="expense-form"><label class="field">Categoria<input id="fixedCategory" maxlength="70" placeholder="Ex.: Plataforma, aluguel"></label><label class="field">Valor mensal (R$)<input id="fixedValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addFixed" type="button">Adicionar</button></div><p class="note" id="fixedError" role="status"></p></div>
 <div class="card full hidden" data-finance-panel="expenses"><div class="card-head"><h2>Outras despesas</h2><span class="muted" style="font-size:12px">Categorias livres</span></div><p class="sub">Crie categorias com qualquer nome. Você poderá editar ou excluir os valores do mês.</p><div class="expense-list" id="expenseList"></div><div class="expense-form"><label class="field">Categoria<input id="expenseCategory" maxlength="70" placeholder="Ex.: Embalagens, aluguel, aplicativos"></label><label class="field">Valor mensal (R$)<input id="expenseValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addExpense" type="button">Adicionar</button></div><p class="note" id="expenseError" role="status"></p></div>
 <div class="hidden" id="financeGoalPanel" data-finance-panel="goals"></div><div class="card hidden" data-finance-panel="history"><h2>Histórico mensal</h2><p class="sub">Meses já consultados neste navegador. Selecione outro mês acima e atualize para incluí-lo.</p><div id="financeHistory"></div></div><div class="card full" data-finance-panel="result"><h2>Resumo financeiro do mês</h2><p class="note" id="financeBreakdownStatus"></p><div id="financeBreakdown"></div><p class="note">O resultado dos pedidos já desconta custo atual das peças, taxas, estornos informados e frete estimado. Despesas lançadas ficam salvas neste navegador.</p></div>
+</section>
+<section id="clients" class="hidden">
+ <div class="card">
+  <div class="orders-filters">
+   <label class="field">Recorrência<select id="clientRecurrence"><option value="">Todos</option><option value="once">Uma compra</option><option value="repeat">Duas compras ou mais</option></select></label>
+   <label class="field">Ordenar por<select id="clientSort"><option value="recent">Compra mais recente</option><option value="orders">Mais pedidos</option><option value="spent">Maior valor gasto</option></select></label>
+  </div>
+  <div class="clients-sync"><p class="note" id="clientStatus" role="status"></p><button class="action" id="refreshClients" type="button">Atualizar</button></div>
+ </div>
+ <div class="card" id="clientsPanel">
+  <h2>Lista de clientes</h2>
+  <label class="field order-search-label">Buscar cliente<input id="clientSearch" placeholder="Nome do cliente" autocomplete="off"></label>
+  <div id="clientList" class="orders-list"></div>
+ </div>
 </section>
 <section id="settings" class="hidden"><div class="card"><h2>Sua conta</h2><p class="sub" id="accountEmail">Conta autenticada</p><button type="button" class="action" data-signout>Sair da conta</button></div><div class="card"><h2>Integrações</h2><p class="sub">Nuvemshop • backend de testes configurado separadamente</p><p class="note">A aba Pedidos consulta a API autenticada. Visão geral, produtos e financeiro ainda usam dados demonstrativos ou armazenados neste navegador.</p></div><div class="card full"><h2>Aparência</h2><button class="action" id="themeBtn" type="button">☼ Tema claro</button></div><div class="card full"><h2>Sobre o LUCRA</h2><p class="note">Versão 0.9 • pedidos reais via Nuvemshop com autorização por usuário. Outras abas ainda demonstrativas.</p></div></section>
 </main></div></div>
@@ -573,7 +602,7 @@ function renderProducts(){const sort=document.getElementById('productSort').valu
 function renderStockTotals(){const cost=products.reduce((sum,p)=>sum+p.stock*p.cost,0);const sales=products.reduce((sum,p)=>sum+p.stock*p.price,0);document.getElementById('stockCostTotal').textContent=money(cost);document.getElementById('stockSalesTotal').textContent=money(sales)}
 renderTopProducts();renderProducts();renderStockTotals();document.getElementById('productSort').addEventListener('change',renderProducts);
 const barData=[25,45,35,70,55,90,65];document.getElementById('bars').innerHTML=barData.map((n,i)=>`<div class="barcol"><div class="bar" style="height:${n}%"></div><span>${['S','T','Q','Q','S','S','D'][i]}</span></div>`).join('');
-const titles={overview:['Visão geral','Acompanhe o desempenho da sua loja.'],products:['Produtos','Consulte seus produtos e acompanhe o estoque.'],orders:['Pedidos','Consulte os pedidos da sua loja.'],finance:['Financeiro','Acompanhe custos e despesas por mês.'],settings:['Configurações','Gerencie sua conta.']};
+const titles={clients:['Clientes','Consulte o histórico de compras dos seus clientes.'],overview:['Visão geral','Acompanhe o desempenho da sua loja.'],products:['Produtos','Consulte seus produtos e acompanhe o estoque.'],orders:['Pedidos','Consulte os pedidos da sua loja.'],finance:['Financeiro','Acompanhe custos e despesas por mês.'],settings:['Configurações','Gerencie sua conta.']};
 
 function syncDrawerState(){
     const open=document.body.classList.contains('menu-open');
@@ -648,7 +677,7 @@ const subpageTitles={
  finance:{result:['Resultado financeiro','Acompanhe custos e resultados por mês.'],expenses:['Despesas','Gerencie as despesas da loja.'],goals:['Metas','Acompanhe a meta de faturamento do mês atual.'],history:['Histórico financeiro','Consulte os meses anteriores.']}
 };
 function navigate(page){
-    if(page!=='orders'&&page!=='settings')return;
+    if(!['orders','clients','settings'].includes(page))return;
     for(const key of Object.keys(titles))document.getElementById(key).classList.toggle('hidden',key!==page);
     document.getElementById('heading').textContent=titles[page][0];
     document.getElementById('description').textContent=titles[page][1];
@@ -663,6 +692,7 @@ function navigate(page){
     window.scrollTo(0,0);
     document.getElementById('heading').focus({preventScroll:true});
     if(page==='orders')loadRealOrders();
+    if(page==='clients')loadClients();
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page,b.dataset.salesTab||b.dataset.productTab||b.dataset.financeTab)));
 document.getElementById('viewAllProducts').addEventListener('click',()=>navigate('products','catalog'));
@@ -978,7 +1008,9 @@ function renderOrders(){
   return line;
  }));
  pendingList.classList.toggle('hidden',!pending.length);
- document.getElementById('ordersList').innerHTML=list.length?list.map(o=>{
+ document.getElementById('ordersList').innerHTML=list.length?list.map(orderCard).join(''):`<p class="note">${ordersLoading?'Carregando...':realOrdersSummary?'Nenhum pedido corresponde à busca ou aos filtros.':escapeHTML(ordersStatus)}</p>`;
+}
+function orderCard(o){
   const number=escapeHTML(o.numero??o.id??'—');
   const customer=escapeHTML(o.cliente||'Cliente não informado');
   const items=Array.isArray(o.produtos)?o.produtos:[];
@@ -1000,7 +1032,6 @@ function renderOrders(){
    <p class="order-demo-note" ${eligible?`data-payment-order="${escapeHTML(o.id)}"`:""} role="status" hidden></p>
    <p class="order-demo-note" data-order-profit role="status">${escapeHTML(o.lucro_pendencia||"")}</p>
   </section></div></div>`;
- }).join(''):`<p class="note">${ordersLoading?'Carregando...':realOrdersSummary?'Nenhum pedido corresponde à busca ou aos filtros.':escapeHTML(ordersStatus)}</p>`;
 }
 document.getElementById('ordersSearch').addEventListener('input',renderOrders);
 for(const id of ['ordersSort','ordersPaymentFilter'])document.getElementById(id).addEventListener('change',renderOrders);
@@ -1050,7 +1081,8 @@ async function renderOrderProfit(status, session, received, feeCents, reason) {
  const summary=details.querySelector('[data-order-profit]');
  const resultLabel=status.closest('.order-entry').querySelector('[data-order-result]');
  const detailResult=details.querySelector('[data-detail-result]');
- const order=realOrders.find(item=>String(item.id)===status.dataset.paymentOrder);
+ const orders=status.closest('#clients')?clientHistoryOrders:realOrders;
+ const order=orders.find(item=>String(item.id)===status.dataset.paymentOrder);
  if(Number.isFinite(received))details.querySelector('[data-received]').textContent=money(received/100);
  if(Number.isFinite(feeCents))details.querySelector('[data-fee]').textContent=money((0-feeCents)/100);
  const missing=()=>{
@@ -1123,7 +1155,7 @@ async function loadOrderPayment(status) {
   summary.textContent='Falha ao consultar o pagamento. Reabra os detalhes para tentar novamente.';
  }
 }
-document.getElementById('ordersList').addEventListener('click',e=>{
+document.querySelector('.main').addEventListener('click',e=>{
  const btn=e.target.closest('.order-toggle');if(!btn)return;
  const detail=btn.nextElementSibling;
  const open=!detail.classList.toggle('hidden');
@@ -1131,6 +1163,82 @@ document.getElementById('ordersList').addEventListener('click',e=>{
  btn.querySelector('.order-view').textContent=open?'Ocultar detalhes ⌃':'Ver detalhes ⌄';
  if(open) loadOrderPayment(detail.querySelector('[data-payment-order]'));
 });
+let clientRows=null;
+let clientHistoryOrders=[];
+let clientRequest=0;
+let clientLoading=false;
+let clientStatus='Aguardando consulta.';
+const clientsList=document.getElementById('clientList');
+const normalizeClientName=value=>String(value||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR');
+
+function renderClients(){
+ document.getElementById('clientStatus').textContent=clientStatus;
+ document.getElementById('refreshClients').disabled=clientLoading;
+ const name=normalizeClientName(document.getElementById('clientSearch').value.trim());
+ const recurrence=document.getElementById('clientRecurrence').value;
+ const sort=document.getElementById('clientSort').value;
+ const listed=(clientRows||[]).filter(client=>
+  normalizeClientName(client.nome).includes(name)&&
+  (!recurrence||(recurrence==='once'?client.pedidos.length===1:client.pedidos.length>1))
+ ).sort((a,b)=>{
+  const recent=Date.parse(b.ultima_compra)-Date.parse(a.ultima_compra);
+  if(sort==='orders')return b.pedidos.length-a.pedidos.length||recent;
+  if(sort==='spent')return Number(a.total_parcial)-Number(b.total_parcial)||b.total-a.total||recent;
+  return recent;
+ });
+ clientsList.innerHTML=listed.length?listed.map(client=>`
+  <details class="order-entry client-entry" data-client="${escapeHTML(client.id)}">
+   <summary><div class="order-top"><strong>${escapeHTML(client.nome||'Cliente sem nome')}</strong></div>
+    <div class="order-name">Última compra · ${formatOrderDate(client.ultima_compra)}</div>
+    <div class="client-stats"><div><small>Pedidos pagos</small><b>${client.pedidos.length}</b></div><div><small>${client.total_parcial?'Total gasto parcial':'Total gasto'}</small><b class="client-spent">${money(client.total)}</b></div></div>
+    <div class="order-view">Ver histórico ⌄</div>
+   </summary>
+   <div class="client-history"><h3>Histórico de pedidos</h3><div class="orders-list" data-client-history></div></div>
+  </details>`).join(''):(clientRows?'<p class="note">Nenhum cliente corresponde aos filtros.</p>':'');
+}
+
+async function loadClients(force=false){
+ if(!lucraAuth||clientLoading||(!force&&clientRows))return;
+ const request=++clientRequest;
+ clientLoading=true;
+ clientStatus='Consultando o histórico de compras…';
+ renderClients();
+ try{
+  const {data,error}=await lucraAuth.auth.getSession();
+  if(error||!data?.session?.access_token)throw new Error('Sessão indisponível. Entre novamente para consultar os clientes.');
+  const getClients=token=>fetch(LUCRA_API+'/me/clientes',{
+   headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(90000)
+  });
+  let response=await getClients(data.session.access_token);
+  if(response.status===401&&request===clientRequest){
+   const refreshed=await lucraAuth.auth.refreshSession();
+   const session=refreshed.data?.session;
+   if(session?.user.id===data.session.user.id&&session.access_token)response=await getClients(session.access_token);
+  }
+  if(!response.ok)throw new Error('Não foi possível consultar os clientes. Use Atualizar para tentar novamente.');
+  const payload=await response.json();
+  if(!Array.isArray(payload.clientes))throw new Error('Histórico de clientes indisponível.');
+  if(request!==clientRequest)return;
+  clientRows=payload.clientes;
+  clientHistoryOrders=clientRows.flatMap(client=>client.pedidos);
+  clientStatus=clientRows.length?'Histórico de pedidos pagos · Nuvemshop':'Nenhum cliente com pedido pago encontrado.';
+ }catch(error){
+  if(request===clientRequest)clientStatus=error instanceof TypeError?'Não foi possível conectar à API. Use Atualizar para tentar novamente.':error.message;
+ }finally{
+  if(request===clientRequest){clientLoading=false;renderClients()}
+ }
+}
+clientsList.addEventListener('toggle',event=>{
+ const card=event.target;
+ if(!card.matches('.client-entry[open]'))return;
+ const history=card.querySelector('[data-client-history]');
+ if(history.childElementCount)return;
+ const client=clientRows.find(item=>item.id===card.dataset.client);
+ if(client)history.innerHTML=client.pedidos.map(orderCard).join('');
+},true);
+document.getElementById('clientSearch').addEventListener('input',renderClients);
+for(const id of ['clientRecurrence','clientSort'])document.getElementById(id).addEventListener('change',renderClients);
+document.getElementById('refreshClients').addEventListener('click',()=>loadClients(true));
 renderOrders();
 const financeMonth=document.getElementById('financeMonth');
 financeMonth.max=orderMonth.options[0].value;
@@ -2463,6 +2571,11 @@ html.light .cost-warning {
             if (user !== dashboardUser ||
                 event === 'SIGNED_OUT') {
 
+                clientRequest++;
+                clientRows=null;
+                clientHistoryOrders=[];
+                clientLoading=false;
+                document.getElementById("clientList").replaceChildren();
                 clearRealOrders(event === 'SIGNED_OUT' || dashboardUser != null);
                 financeRequest++;
                 financeSummary = null;
@@ -2483,7 +2596,8 @@ html.light .cost-warning {
                 if (user) {
                     setTimeout(() => {
                         if (dashboardUser === user) {
-                            loadRealOrders();
+                            if(!document.getElementById("clients").classList.contains("hidden"))loadClients();
+                            else loadRealOrders();
                         }
                     }, 0);
                 }
