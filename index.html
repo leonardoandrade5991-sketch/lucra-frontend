@@ -410,12 +410,16 @@ html.light .page-refresh{color:#127950}
 #finance .finance-overview-metrics.hidden{display:none}
 .finance-wide{grid-column:1/-1}
 #finance .finance-overview-metrics .number{font-size:clamp(20px,5vw,30px);overflow-wrap:anywhere}
-#finance .finance-indicator{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:12px}
-#finance .finance-indicator .nav-icon{width:18px;height:18px;color:var(--lucra-green)}
-#finance .finance-indicator-value{min-width:0;padding-inline-start:9px;border-inline-start:1px solid currentColor}
-#finance .finance-indicator .note{margin:4px 0 0}
-#finance .finance-units .finance-indicator-value{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#finance .finance-units .number{margin:0}
+#finance .finance-overview-metrics .card{min-width:0}
+#finance .finance-compact-panel,#finance .finance-coverage{grid-column:1/-1}
+#finance .finance-coverage{margin:0}
+#finance .finance-coverage:empty{display:none}
+#finance .finance-compact-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 0}
+#finance .finance-compact-row+.finance-compact-row{border-top:1px solid #7775}
+#finance .finance-compact-row>div+div{padding-inline-start:12px;border-inline-start:1px solid #7775}
+#finance .finance-compact-row>div:first-child{padding-inline-end:12px}
+#finance .finance-compact-row:first-child{padding-top:0}
+#finance .finance-compact-row:last-child{padding-bottom:0}
 #finance .finance-profit .number{color:var(--lucra-green)}
 #paymentPanel{margin-top:14px}
 #paymentPanel .payment-overview{display:grid;grid-template-columns:minmax(100px,152px) minmax(0,1fr);align-items:center;gap:16px;margin:16px 0}
@@ -546,13 +550,14 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
  <div class="orders-dates hidden" id="performanceDates"><label class="field">De<input id="performanceStart" type="date"></label><label class="field">Até<input id="performanceEnd" type="date"></label></div>
 </div></div><p class="note" id="financeStatus" role="status"></p>
 <div class="metrics finance-metrics finance-overview-metrics" data-finance-panel="result">
- <article class="card kpi finance-indicator finance-wide"><svg class="nav-icon" aria-hidden="true"><use href="#ico-coins"/></svg><div class="finance-indicator-value"><div class="caption">Faturamento</div><div class="number" id="finRevenue">—</div></div></article>
- <article class="card kpi finance-indicator"><svg class="nav-icon" aria-hidden="true"><use href="#ico-orders"/></svg><div class="finance-indicator-value"><div class="caption">Pedidos pagos</div><div class="number" id="finPaidOrders">—</div></div></article>
- <article class="card kpi finance-indicator"><svg class="nav-icon" aria-hidden="true"><use href="#ico-tag"/></svg><div class="finance-indicator-value"><div class="caption">Ticket médio</div><div class="number" id="finTicket">—</div></div></article>
- <article class="card kpi finance-indicator finance-wide finance-profit"><svg class="nav-icon" aria-hidden="true"><use href="#ico-bars"/></svg><div class="finance-indicator-value"><div class="caption">Lucro estimado</div><div class="number" id="profitDetail">—</div><p class="note" id="financeProfitCoverage"></p></div></article>
- <article class="card kpi finance-indicator"><svg class="nav-icon" aria-hidden="true"><use href="#ico-trend"/></svg><div class="finance-indicator-value"><div class="caption">Margem estimada</div><div class="number" id="finMargin">—</div></div></article>
- <article class="card kpi finance-indicator"><svg class="nav-icon" aria-hidden="true"><use href="#ico-coins"/></svg><div class="finance-indicator-value"><div class="caption">Lucro por pedido</div><div class="number" id="finProfitPerOrder">—</div></div></article>
- <article class="card kpi finance-indicator finance-wide finance-units"><svg class="nav-icon" aria-hidden="true"><use href="#ico-products"/></svg><div class="finance-indicator-value"><div class="caption">Itens vendidos</div><div class="number" id="finUnits">—</div></div></article>
+ <article class="card kpi"><div class="caption">Faturamento</div><div class="number" id="finRevenue">—</div></article>
+ <article class="card kpi finance-profit"><div class="caption">Lucro estimado</div><div class="number" id="profitDetail">—</div></article>
+ <p class="note finance-coverage" id="financeProfitCoverage"></p>
+ <div class="card finance-compact-panel">
+  <div class="finance-compact-row"><div><div class="caption">Pedidos pagos</div><div class="number" id="finPaidOrders">—</div></div><div><div class="caption">Ticket médio</div><div class="number" id="finTicket">—</div></div></div>
+  <div class="finance-compact-row"><div><div class="caption">Margem estimada</div><div class="number" id="finMargin">—</div></div><div><div class="caption">Lucro por pedido</div><div class="number" id="finProfitPerOrder">—</div></div></div>
+  <div class="finance-compact-row"><div><div class="caption">Itens vendidos</div><div class="number" id="finUnits">—</div></div><div><div class="caption">Itens por pedido</div><div class="number" id="finUnitsPerOrder">—</div></div></div>
+ </div>
 </div>
 <div class="card full hidden" data-finance-panel="expenses"><h2>Gastos com anúncios</h2><p class="sub">Informe o valor <strong>total acumulado</strong> no mês. Ao atualizar, o novo valor substitui o anterior.</p><div class="inline-editor"><label class="field">Total mensal (R$)<input id="adsCost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="saveAds" type="button">Salvar valor</button></div></div>
 <div class="card full hidden" data-finance-panel="expenses"><div class="card-head"><h2>Gastos fixos mensais</h2><span class="muted" style="font-size:12px">Repetem todo mês</span></div><p class="sub">Cadastre uma vez. Os valores passam a valer no mês escolhido e nos próximos; alterações futuras preservam os meses anteriores.</p><div id="fixedList"></div><div class="expense-form"><label class="field">Categoria<input id="fixedCategory" maxlength="70" placeholder="Ex.: Plataforma, aluguel"></label><label class="field">Valor mensal (R$)<input id="fixedValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addFixed" type="button">Adicionar</button></div><p class="note" id="fixedError" role="status"></p></div>
@@ -1808,6 +1813,7 @@ function renderFinanceTotals(){
  metric('finMargin',margin);
  metric('finProfitPerOrder',result!==null&&calculated>0?money(result/calculated):'—');
  metric('finUnits',countFormat(items?.units));
+ metric('finUnitsPerOrder',countFormat(count>0&&Number.isFinite(items?.units)?items.units/count:null));
 }
 
 const finKey='lucra_finance_v05';let financeData={};try{financeData=JSON.parse(localStorage.getItem(finKey)||'{}')||{}}catch(e){financeData={}}
