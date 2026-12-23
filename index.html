@@ -406,11 +406,21 @@ html.light .page-refresh{color:#127950}
 .page-refresh:focus-visible,#pendingOrdersToggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #orderSync,#regionStatus,#paymentStatus{margin-bottom:0}
 #paymentPanel{margin-top:14px}
-.payment-row{padding:14px}
-.payment-row.client-entry{padding:0}
-.payment-row .region-summary-metrics{margin-bottom:0}
-.payment-row .region-metric{overflow-wrap:anywhere}
-.payment-row .region-summary-metrics strong{font-size:clamp(16px,4vw,22px)}
+#paymentPanel .payment-overview{display:grid;grid-template-columns:minmax(100px,152px) minmax(0,1fr);align-items:center;gap:16px;margin:16px 0}
+.payment-ring{width:100%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:var(--payment-gradient)}
+.payment-ring-center{width:76%;aspect-ratio:1;border-radius:50%;background:var(--payment-surface,#101010);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.payment-ring-center strong{font-size:clamp(18px,5vw,26px)}
+.payment-legend,.payment-legend li{list-style:none;margin:0;padding:0}
+.payment-legend li{display:grid;grid-template-columns:9px minmax(0,1fr);gap:8px;align-items:baseline;margin:8px 0}
+.payment-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--method-color)}
+.payment-method-head{display:grid;grid-template-columns:9px minmax(0,1fr) auto;gap:9px;align-items:center;padding:13px}
+.payment-method-head small,.payment-legend small{display:block;font-size:12px}
+.payment-fee{text-align:right}
+.payment-row>summary{padding:0}
+.payment-method-head strong{overflow-wrap:anywhere}
+.payment-row .order-view{margin:0;padding:0 13px 12px}
+.light .payment-ring-center{--payment-surface:#fff}
+
 #regionPanel{margin-top:14px}
 #regionList .client-entry strong{overflow-wrap:anywhere}
 .region-share{font-size:13px;color:#a4b0b3}
@@ -576,14 +586,10 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
   </div>
   <p class="note" id="paymentStatus" role="status"></p>
  </div>
- <div class="client-kpis metrics" aria-label="Resumo de pagamentos">
-  <article class="card kpi client-total"><div class="caption">Valor recebido antes de estornos</div><div class="number" id="paymentGross">—</div><div class="hint" id="paymentOrderCount"></div></article>
-  <article class="card kpi"><div class="caption">Taxas confirmadas</div><div class="number" id="paymentFees">—</div><div class="hint" id="paymentFeeNote"></div></article>
-  <article class="card kpi"><div class="caption">Líquido após taxas e estornos</div><div class="number" id="paymentNet">—</div><div class="hint" id="paymentNetNote"></div></article>
- </div>
  <div class="card" id="paymentPanel">
-  <h2>Formas de pagamento</h2>
-  <p class="sub">Um pedido pode aparecer em mais de uma forma de pagamento.</p>
+  <h2>Visão geral</h2>
+  <div id="paymentOverview"></div>
+  <h3>Formas de pagamento</h3>
   <div class="orders-list" id="paymentList"></div>
  </div>
 </section>
@@ -1553,23 +1559,32 @@ function renderPayments(){
  el('refreshPayments').setAttribute('aria-label',paymentLoading?'Atualizando pagamentos':'Atualizar pagamentos');
  const data=paymentData;
  const orderLabel=count=>regionNumber.format(count)+(count===1?' pedido':' pedidos');
- el('paymentGross').textContent=data?money(data.recebido):'—';
- el('paymentOrderCount').textContent=data?orderLabel(data.pedidos)+(data.recebido_parcial?' · Valor parcial':''):'';
- el('paymentFees').textContent=data?money(data.taxas):'—';
- el('paymentFeeNote').textContent=data?.taxas_parciais?'Há taxas não informadas.':'';
- el('paymentNet').textContent=data?.liquido_disponivel?money(data.liquido):'—';
- el('paymentNetNote').textContent=data?.liquido_parcial?(data.liquido_disponivel?'Total parcial.':'Dados insuficientes.'):'';
  const list=el('paymentList');
- if(!data){list.replaceChildren();return}
- const methods=[...data.meios].sort((a,b)=>b.recebido-a.recebido||b.pedidos-a.pedidos||a.nome.localeCompare(b.nome,'pt-BR'));
+ const overview=el('paymentOverview');
+ if(!data){overview.replaceChildren();list.replaceChildren();return}
+ const methods=[...data.meios].sort((a,b)=>b.pedidos-a.pedidos||a.nome.localeCompare(b.nome,'pt-BR'));
+ const colors=['#32df67','#95eb86','#6ab6ac','#89a9db','#d7bd78','#a9a9a9'];
+ const totalUses=methods.reduce((total,item)=>total+item.pedidos,0);
+ const overlap=totalUses>data.pedidos;
+ const legendPercent=count=>regionPercent.format(count/totalUses);
+ let offset=0;
+ const segments=methods.map((item,index)=>{
+  const start=offset;
+  offset+=item.pedidos/totalUses*100;
+  return `${colors[index%colors.length]} ${start}% ${offset}%`;
+ });
+ overview.innerHTML=totalUses?`<div class="payment-overview"><div class="payment-ring" style="--payment-gradient:conic-gradient(${segments.join(',')})"><div class="payment-ring-center"><strong>${regionNumber.format(data.pedidos)}</strong><small>pedidos pagos</small></div></div>
+ <ul class="payment-legend" aria-label="${overlap?'Distribuição dos usos de cada forma de pagamento':'Distribuição dos pedidos pagos'}">${methods.map((item,index)=>`<li><span class="payment-dot" style="--method-color:${colors[index%colors.length]}"></span><div><strong>${escapeHTML(item.nome)}</strong><small>${regionNumber.format(item.pedidos)} · ${legendPercent(item.pedidos)}</small></div></li>`).join('')}</ul></div>
+ ${overlap?'<p class="note">O gráfico mostra a participação de cada modalidade no total de usos. Pedidos com pagamento misto contam em cada modalidade usada.</p>':''}`:'';
+ const openCredit=list.querySelector('details')?.open;
  list.innerHTML=methods.map((item,index)=>{
-  const head=`<div class="order-top"><strong>${index+1}º · ${escapeHTML(item.nome)}</strong></div>
-   <div class="region-summary-metrics"><div><small class="region-share">Recebido após estornos</small><strong class="region-metric">${money(item.recebido)}</strong>${item.valor_parcial?'<small class="region-share">Valor parcial</small>':''}</div>
-    <div><small class="region-share">Pedidos</small><strong>${regionNumber.format(item.pedidos)}</strong><small class="region-percent">${data.pedidos?regionPercent.format(item.pedidos/data.pedidos)+' dos pedidos':''}</small></div></div>
-   <div class="region-share">Taxas confirmadas · ${money(item.taxas)}${item.taxas_parciais?' (parcial)':''}</div>`;
-  if(item.nome!=='Cartão de crédito')return `<article class="order-entry payment-row">${head}</article>`;
+  const share=data.pedidos?regionPercent.format(item.pedidos/data.pedidos)+' dos pedidos pagos':'';
+  const fee=item.taxas_parciais&&Number(item.taxas)===0?'Não informadas':money(item.taxas)+(item.taxas_parciais?' · parcial':'');
+  const head=`<div class="payment-method-head"><span class="payment-dot" style="--method-color:${colors[index%colors.length]}"></span><div><strong>${escapeHTML(item.nome)}</strong><small>${orderLabel(item.pedidos)} · ${share}</small></div><div class="payment-fee"><small>Taxas no período</small><strong>${fee}</strong></div></div>`;
   const installments=Object.entries(item.parcelas||{}).sort(([a],[b])=>(parseInt(a,10)||Infinity)-(parseInt(b,10)||Infinity));
-  return `<details class="order-entry client-entry payment-row"><summary>${head}<div class="order-view">Ver parcelamento ⌄</div></summary><div class="client-history"><h3>Parcelamento</h3>${installments.map(([label,count])=>`<div class="region-city"><span>${escapeHTML(label==='1x'?'À vista':label)}</span><strong>${orderLabel(count)}</strong></div>`).join('')}</div></details>`;
+  if(item.nome!=='Cartão de crédito')return `<article class="order-entry payment-row">${head}</article>`;
+  const rows=installments.map(([label,count])=>`<div class="region-city"><span>${escapeHTML(label==='1x'?'À vista':label)}</span><strong>${orderLabel(count)}</strong></div>`).join('');
+  return `<details class="order-entry client-entry payment-row"${openCredit?' open':''}><summary>${head}<div class="order-view">Ver parcelamento ⌄</div></summary><div class="client-history"><h3>Parcelamento</h3>${rows||'<p class="note">Parcelamento não informado.</p>'}</div></details>`;
  }).join('')||'<p class="note">Nenhum pedido pago no período.</p>';
 }
 async function loadPayments(force=false){
