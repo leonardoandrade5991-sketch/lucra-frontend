@@ -1563,7 +1563,9 @@ function renderPayments(){
  const overview=el('paymentOverview');
  if(!data){overview.replaceChildren();list.replaceChildren();return}
  const methods=[...data.meios].sort((a,b)=>b.pedidos-a.pedidos||a.nome.localeCompare(b.nome,'pt-BR'));
- const colors=['#32df67','#95eb86','#6ab6ac','#89a9db','#d7bd78','#a9a9a9'];
+ const methodColors={'Pix':'#32df67','Cartão de crédito':'#69a8ff','Manual':'#f7bc56','Outros':'#d3a5ff','Não informado':'#a6adb7'};
+ const fallbackColors=['#fa89a3','#42d9e8','#edda68'];
+ const colors=methods.map((item,index)=>methodColors[item.nome]||fallbackColors[index%fallbackColors.length]);
  const totalUses=methods.reduce((total,item)=>total+item.pedidos,0);
  const overlap=totalUses>data.pedidos;
  const legendPercent=count=>regionPercent.format(count/totalUses);
