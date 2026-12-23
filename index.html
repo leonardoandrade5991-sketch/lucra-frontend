@@ -405,16 +405,7 @@ html.light .page-refresh{color:#127950}
 @media(prefers-reduced-motion:reduce){.page-refresh[aria-busy="true"] svg{animation:none;opacity:.55}}
 .page-refresh:focus-visible,#pendingOrdersToggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #orderSync,#regionStatus,#paymentStatus{margin-bottom:0}
-.finance-goal-strip{margin:10px 4px 18px}
-.finance-goal-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
-.finance-goal-top span{margin-left:auto}
-.finance-goal-top .action{min-width:44px;min-height:44px;padding:4px;background:transparent;border:0;font-size:20px}
-.finance-goal-strip progress{display:block;width:100%;height:4px;accent-color:var(--lucra-green)}
-.finance-goal-strip progress[hidden]{display:none}
-.finance-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.finance-tabs [aria-pressed="true"]{border-color:var(--lucra-green)}
-.finance-goal-strip .note{margin:6px 0 0}
-.finance-goal-strip form{margin-top:10px}
+#finance .finance-period .orders-filters{width:100%}
 #finance .finance-overview-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #finance .finance-overview-metrics.hidden{display:none}
 .finance-wide{grid-column:1/-1}
@@ -543,13 +534,11 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
 <p id="ordersPendingNotice" class="hidden"><span id="ordersPendingCount"></span> · <button type="button" id="pendingOrdersToggle" aria-pressed="false">Ver pedidos →</button></p><div class="card" id="ordersPanel"><div class="order-header-top"><div><h2>Lista de pedidos</h2><p class="sub">Toque em um pedido para consultar seus detalhes.</p></div><span class="muted" style="font-size:12px">Aguardando conexão</span></div><label class="field order-search-label">Buscar pedido ou cliente<input id="ordersSearch" placeholder="Número do pedido ou nome do cliente" autocomplete="off"></label><div id="ordersList" class="orders-list"></div></div><div id="salesAnalytics" class="card hidden"><div class="card-head"><h2 id="salesAnalyticsTitle"></h2><select class="select" id="salesSort" aria-label="Ordenar ranking"><option value="pedidos">Mais pedidos</option><option value="receita">Maior faturamento</option><option value="menos">Menos pedidos</option><option value="lucro">Maior lucro estimado</option></select></div><div id="salesAnalyticsBody" aria-live="polite"></div></div>
 </section>
 <section id="finance" class="hidden">
-<div class="card finance-period"><label class="field">Mês de referência<input type="month" id="financeMonth"></label></div><p class="note" id="financeStatus" role="status"></p>
-<div class="finance-goal-strip" id="financeGoalStrip" data-finance-panel="result">
- <div class="finance-goal-top"><strong id="financeGoalTarget">Meta de faturamento</strong><span id="financeGoalMissing"></span><button type="button" class="action" id="financeGoalEdit" aria-label="Editar meta de faturamento" aria-expanded="false" aria-controls="financeGoalForm" disabled>✎</button></div>
- <progress id="financeGoalProgress" aria-label="Progresso da meta de faturamento" max="100" value="0"></progress>
- <p id="financeGoalPace" class="note" role="status"></p>
- <form id="financeGoalForm" class="inline-editor hidden"><label class="field">Meta mensal (R$)<input id="financeGoalInput" type="number" min="0.01" step="0.01" inputmode="decimal" required></label><button type="submit" class="primary">Salvar meta</button></form>
-</div>
+<input type="month" id="financeMonth" hidden>
+<div class="card finance-period"><div class="orders-filters">
+ <label class="field orders-sort">Período<select id="performancePeriod"><option value="month">Este mês</option><option value="week">Esta semana</option><option value="today">Hoje</option><option value="custom">Personalizado</option></select></label>
+ <div class="orders-dates hidden" id="performanceDates"><label class="field">De<input id="performanceStart" type="date"></label><label class="field">Até<input id="performanceEnd" type="date"></label></div>
+</div></div><p class="note" id="financeStatus" role="status"></p>
 <div class="metrics finance-metrics finance-overview-metrics" data-finance-panel="result">
  <article class="card kpi finance-wide"><div class="caption">Faturamento</div><div class="number" id="finRevenue">—</div></article>
  <article class="card kpi"><div class="caption">Pedidos pagos</div><div class="number" id="finPaidOrders">—</div></article>
@@ -695,7 +684,7 @@ function renderProducts(){const sort=document.getElementById('productSort').valu
 function renderStockTotals(){const cost=products.reduce((sum,p)=>sum+p.stock*p.cost,0);const sales=products.reduce((sum,p)=>sum+p.stock*p.price,0);document.getElementById('stockCostTotal').textContent=money(cost);document.getElementById('stockSalesTotal').textContent=money(sales)}
 renderTopProducts();renderProducts();renderStockTotals();document.getElementById('productSort').addEventListener('change',renderProducts);
 const barData=[25,45,35,70,55,90,65];document.getElementById('bars').innerHTML=barData.map((n,i)=>`<div class="barcol"><div class="bar" style="height:${n}%"></div><span>${['S','T','Q','Q','S','S','D'][i]}</span></div>`).join('');
-const titles={payments:['Pagamentos','Acompanhe recebimentos e taxas por forma de pagamento.'],regions:['Regiões','Veja de onde vêm os pedidos da sua loja.'],clients:['Clientes','Consulte o histórico de compras dos seus clientes.'],overview:['Visão geral','Acompanhe o desempenho da sua loja.'],products:['Produtos','Consulte seus produtos e acompanhe o estoque.'],orders:['Pedidos','Consulte os pedidos da sua loja.'],finance:['Desempenho','Acompanhe as vendas e a meta mensal.'],settings:['Configurações','Gerencie sua conta.']};
+const titles={payments:['Pagamentos','Acompanhe recebimentos e taxas por forma de pagamento.'],regions:['Regiões','Veja de onde vêm os pedidos da sua loja.'],clients:['Clientes','Consulte o histórico de compras dos seus clientes.'],overview:['Visão geral','Acompanhe o desempenho da sua loja.'],products:['Produtos','Consulte seus produtos e acompanhe o estoque.'],orders:['Pedidos','Consulte os pedidos da sua loja.'],finance:['Desempenho','Acompanhe os resultados das vendas por período.'],settings:['Configurações','Gerencie sua conta.']};
 
 function syncDrawerState(){
     const open=document.body.classList.contains('menu-open');
@@ -1669,7 +1658,6 @@ financeMonth.max=orderMonth.options[0].value;
 financeMonth.value=financeMonth.max;
 let financeSummary=null;
 let financeRequest=0;
-let financeUser=null;
 let financeStatus='Aguardando consulta.';
 
 function financeSnapshotKey(user,month){
@@ -1687,18 +1675,22 @@ function saveFinanceSnapshot(key,summary){
 async function loadFinanceMonth(force=false){
  if(!lucraAuth)return;
  const request=++financeRequest;
- const month=financeMonth.value;
- const form=document.getElementById('financeGoalForm');
- form.classList.add('hidden');
- document.getElementById('financeGoalEdit').setAttribute('aria-expanded','false');
+ const period=document.getElementById('performancePeriod').value;
+ const custom=period==='custom';
+ document.getElementById('performanceDates').classList.toggle('hidden',!custom);
+ const [,today]=selectedOrdersRange('today');
+ const [start,end]=custom
+  ? [document.getElementById('performanceStart').value,document.getElementById('performanceEnd').value]
+  : selectedOrdersRange(period);
+ const valid=start&&end&&start<=end&&end<=today;
+ const rangeKey=period==='month'?start.slice(0,7):start+':'+end;
  financeSummary=null;
- financeStatus=month?'Consultando os pedidos do mês...':'Selecione um mês.';
- if(month>financeMonth.max)financeStatus='Selecione o mês atual ou um mês anterior.';
+ financeStatus=valid?'Consultando os pedidos do período...':'Selecione um intervalo válido até hoje.';
  renderFinanceTotals();
  const refresh=document.getElementById('refreshFinance');
  refresh.disabled=false;
  refresh.setAttribute('aria-busy','false');
- if(!month||month>financeMonth.max)return;
+ if(!valid)return;
  refresh.disabled=true;
  refresh.setAttribute('aria-busy','true');
  let saved=null;
@@ -1706,8 +1698,7 @@ async function loadFinanceMonth(force=false){
   const {data,error}=await lucraAuth.auth.getSession();
   if(error||!data?.session?.access_token)throw new Error('Faça login novamente.');
   if(request!==financeRequest)return;
-  financeUser=data.session.user.id;
-  const key=financeSnapshotKey(financeUser,month);
+  const key=financeSnapshotKey(data.session.user.id,rangeKey);
   try{
    const snapshot=JSON.parse(localStorage.getItem(key));
    if(Number.isFinite(snapshot?.updatedAt)&&Number.isFinite(snapshot?.faturamento))saved=snapshot;
@@ -1715,13 +1706,14 @@ async function loadFinanceMonth(force=false){
   if(saved){
    financeSummary=saved;
    financeStatus='Dados salvos de '+new Date(saved.updatedAt).toLocaleString('pt-BR')+' · Atualizando... · '+coverageLabel(saved);
-   if(!force&&saved.loja&&saved.salesItems&&goalCalendar(new Date(saved.updatedAt)).dateKey===goalCalendar().dateKey){
+   if(!force&&saved.salesItems&&goalCalendar(new Date(saved.updatedAt)).dateKey===goalCalendar().dateKey){
     financeStatus='Dados salvos de '+new Date(saved.updatedAt).toLocaleString('pt-BR')+' · '+coverageLabel(saved);
     return;
    }
    renderFinanceTotals();
   }
-  const response=await fetch(LUCRA_API+'/me/pedidos?mes='+encodeURIComponent(month),{
+  const params=period==='month'?{mes:rangeKey}:{inicio:start,fim:end,lista_completa:'true'};
+  const response=await fetch(LUCRA_API+'/me/pedidos?'+new URLSearchParams(params),{
    headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'
   });
   if(request!==financeRequest)return;
@@ -1733,9 +1725,11 @@ async function loadFinanceMonth(force=false){
   if(!response.ok)throw new Error(response.status===401?'Faça login novamente.':'Não foi possível consultar os pedidos.');
   const result=await response.json();
   if(request!==financeRequest)return;
-  financeSummary={...result,salesItems:financeSalesItems(result.pedidos)};
+  if(!Array.isArray(result.pedidos))throw new Error('A consulta não retornou os pedidos do período.');
+  const totals=period==='month'?{}:financeRangeTotals(result.pedidos);
+  financeSummary={...result,...totals,salesItems:financeSalesItems(result.pedidos)};
   saveFinanceSnapshot(key,financeSummary);
-  financeStatus=result.quantidade_pedidos===0?'Nenhum pedido pago no mês selecionado.':coverageLabel(result);
+  financeStatus=financeSummary.quantidade_pedidos===0?'Nenhum pedido pago no período.':coverageLabel(financeSummary);
  }catch(error){
   if(request!==financeRequest)return;
   financeStatus=saved
@@ -1763,38 +1757,9 @@ async function renderFinanceHistory(){
   target.innerHTML=rows.length?rows.map(([month,snap])=>'<details class="analytics-row"><summary class="analytics-line"><strong>'+escapeHTML(month)+'</strong><b>'+money(snap.faturamento)+' ⌄</b></summary><div class="analytics-details">'+analyticsLine('Pedidos pagos',String(snap.quantidade_pedidos??'—'))+analyticsLine('Resultado estimado dos pedidos',analyticsMoney(snap.lucro_estimado))+analyticsLine('Última consulta',new Date(snap.updatedAt).toLocaleString('pt-BR'))+'</div></details>').join(''):'<p class="note">Nenhum mês consultado ainda.</p>';
  }catch{target.textContent='Histórico indisponível.'}
 }
-function financeGoalKey(){
- const month=financeMonth.value;
- return financeUser&&financeSummary?.loja&&month&&month<=financeMonth.max
-  ? 'lucra_goal_v2:'+financeUser+':'+financeSummary.loja+':'+month : null;
-}
-function readFinanceGoal(){
- const key=financeGoalKey();
- if(!key)return 0;
- try{
-  const value=Number(localStorage.getItem(key));
-  return Number.isFinite(value)&&value>0?value:0;
- }catch{return 0}
-}
-function renderFinanceGoal(){
- const el=id=>document.getElementById(id);
- const goal=readFinanceGoal();
- const revenue=financeSummary?.faturamento;
- const remaining=goal&&Number.isFinite(revenue)
-  ? Math.max(0,Math.round(goal*100)-Math.round(revenue*100)) : null;
- const calendar=goalCalendar();
- el('financeGoalEdit').disabled=!financeGoalKey();
- el('financeGoalTarget').textContent=goal?'Meta de '+money(goal):'Definir meta de faturamento';
- el('financeGoalMissing').textContent=remaining===null?'':remaining===0?'Meta atingida':'Faltam '+money(remaining/100);
- el('financeGoalProgress').hidden=!goal;
- el('financeGoalProgress').value=remaining===null?0:Math.min(100,Math.max(0,revenue/goal*100));
- const days=calendar.daysLeft;
- const pace=Math.ceil((remaining??0)/days)/100;
- const orderCount=financeSummary?.quantidade_pedidos;
- const ticket=orderCount>0?revenue/orderCount:0;
- const dailyOrders=ticket>0?' · '+Math.ceil(pace/ticket)+' pedidos/dia estimados':'';
- el('financeGoalPace').textContent=remaining>0&&financeMonth.value===calendar.monthKey
-  ? money(pace)+'/dia · '+days+(days===1?' dia restante':' dias restantes')+dailyOrders:'';
+function financeRangeTotals(orders){
+ const cents=orders.reduce((total,order)=>total+Math.round(Number(order.valor_pago||0)*100),0);
+ return {faturamento:cents/100,quantidade_pedidos:orders.length};
 }
 function financeSalesItems(orders){
  if(!Array.isArray(orders))return null;
@@ -1827,7 +1792,6 @@ function renderFinanceTotals(){
  metric('profitDetail',format(result));
  metric('financeProfitCoverage',result===null?'':coverageLabel(financeSummary));
  document.getElementById('profitDetail').closest('article').classList.toggle('finance-profit',result!==null&&result>=0);
- renderFinanceGoal();
  metric('financeStatus',financeStatus);
  const lines=[
   ['Unidades vendidas',countFormat(items?.units)],
@@ -1864,28 +1828,9 @@ persistFixed();renderFinance()});
 document.getElementById('addExpense').addEventListener('click',()=>{const c=document.getElementById('expenseCategory').value.trim(),v=document.getElementById('expenseValue').value,err=document.getElementById('expenseError');if(!c||!validMoney(v)){err.textContent='Informe uma categoria e um valor válido.';return}currentFinance().expenses.push({category:c,amount:Number(v)});persistFinance();document.getElementById('expenseCategory').value='';document.getElementById('expenseValue').value='';err.textContent='';renderFinance()});
 document.getElementById('expenseList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=currentFinance();if(b.dataset.remove!==undefined){f.expenses.splice(Number(b.dataset.remove),1);persistFinance();renderFinance()}else if(b.dataset.edit!==undefined){const item=f.expenses[Number(b.dataset.edit)];const name=prompt('Categoria:',item.category);if(name===null)return;const trimmed=name.trim();if(!trimmed){alert('A categoria não pode ficar vazia.');return}const amount=prompt('Valor mensal (R$):',String(item.amount));if(amount===null)return;const normalized=amount.trim().replace(',','.');if(!validMoney(normalized)){alert('Informe um valor válido.');return}item.category=trimmed;item.amount=Number(normalized);persistFinance();renderFinance()}});
 financeMonth.addEventListener('change',()=>{renderFinance();loadFinanceMonth()});
-const financeGoalForm=document.getElementById('financeGoalForm');
-const financeGoalEdit=document.getElementById('financeGoalEdit');
-const financeGoalInput=document.getElementById('financeGoalInput');
-financeGoalEdit.addEventListener('click',()=>{
- const closed=financeGoalForm.classList.toggle('hidden');
- financeGoalEdit.setAttribute('aria-expanded',String(!closed));
- if(!closed){financeGoalInput.value=readFinanceGoal()||'';financeGoalInput.focus()}
-});
-financeGoalForm.addEventListener('submit',event=>{
- event.preventDefault();
- const key=financeGoalKey(),value=financeGoalInput.valueAsNumber;
- if(!key||!Number.isFinite(value)||value<=0)return;
- try{localStorage.setItem(key,String(value))}catch{
-  document.getElementById('financeGoalPace').textContent='Não foi possível salvar a meta.';
-  return;
- }
- financeGoalForm.classList.add('hidden');
- financeGoalEdit.setAttribute('aria-expanded','false');
- financeGoalEdit.focus();
- renderFinanceGoal();
- document.dispatchEvent(new Event('lucra-goal-updated'));
-});
+for(const id of ['performancePeriod','performanceStart','performanceEnd']){
+ document.getElementById(id).addEventListener('change',()=>loadFinanceMonth());
+}
 document.getElementById('refreshFinance').addEventListener('click',()=>loadFinanceMonth(true));
 renderFinance();
 document.getElementById('period').addEventListener('change',e=>{const label=e.target.value==='all'?'Todo o período':e.target.value==='7'?'Últimos 7 dias':'Últimos 30 dias';document.querySelector('#overview .kpi .hint').textContent='Receita demonstrativa • '+label;});
@@ -2494,10 +2439,9 @@ html.light .cost-warning {
     }
 
     // Atualiza os dias restantes mesmo se o app continuar aberto à meia-noite.
-    setInterval(() => {renderRealGoal();renderFinanceGoal()}, 60000);
-    document.addEventListener('lucra-goal-updated',renderRealGoal);
+    setInterval(renderRealGoal,60000);
     document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) {renderRealGoal();renderFinanceGoal()}
+        if (!document.hidden) renderRealGoal();
     });
 
     // Remove os eventos antigos da meta demonstrativa.
@@ -2534,8 +2478,7 @@ html.light .cost-warning {
 
         el('goalEditor').classList.add('hidden');
         renderRealGoal();
-        renderFinanceGoal();
-    });
+           });
 
 
     // Janela compartilhada entre faturamento e pedidos; preserva os registros diários.
@@ -3188,9 +3131,6 @@ html.light .cost-warning {
                 clearRealOrders(event === 'SIGNED_OUT' || dashboardUser != null);
                 financeRequest++;
                 financeSummary = null;
-                financeUser = null;
-                financeGoalForm.classList.add('hidden');
-                financeGoalEdit.setAttribute('aria-expanded','false');
                 financeStatus = 'Aguardando consulta.';
                 renderFinanceTotals();
                 dashboardRequest++;
