@@ -438,10 +438,15 @@ html.light #finance .finance-overview-metrics .caption{color:#53606b}
 .performance-chart-tick.is-zero::after{border-top-color:#888a}
 .performance-chart-plot .performance-chart-bar{grid-template-rows:var(--plot-height) auto}
 .performance-chart-track{position:relative;display:block}
-.performance-chart-view{margin-top:8px}
-.performance-chart-bars.is-overview{position:relative;gap:1px;overflow:hidden;padding-bottom:28px}
-.performance-chart-bars.is-overview .performance-chart-bar{flex:1 1 0;min-width:0;grid-template-rows:var(--plot-height);gap:0}
-.performance-chart-bars.is-overview:not(.is-dense) .performance-chart-fill{left:8%;right:8%}
+.performance-chart-bars{display:block;touch-action:pan-x pan-y}
+.performance-columns{display:flex;min-width:100%;padding-bottom:22px}
+.performance-columns .performance-chart-bar{position:relative;flex:1 1 0;min-width:0;grid-template-rows:var(--plot-height);gap:0}
+.performance-columns .performance-chart-fill{left:10%;right:10%}
+.performance-columns .performance-chart-date{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+.performance-columns .performance-chart-bar:first-child .performance-chart-date{left:0;transform:none}
+.performance-columns .performance-chart-bar:last-child:not(:first-child) .performance-chart-date{left:auto;right:0;transform:none}
+.performance-columns:not(.all-dates) .performance-chart-date:not(.is-reference){display:none}
+.performance-chart-fill{left:8%;right:8%}
 .performance-chart-bars.is-overview.is-dense .performance-chart-fill{left:0;right:0}
 .performance-chart-bars.is-overview .performance-chart-date{position:absolute;top:calc(var(--plot-height) + 8px);transform:translateX(-50%);white-space:nowrap;pointer-events:none}
 .performance-chart-bars.is-overview .performance-chart-date:first-of-type{transform:translateX(-50%)}
@@ -593,10 +598,6 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
   <button type="button" class="action" data-chart-metric="revenue" aria-pressed="true">Faturamento</button>
   <button type="button" class="action" data-chart-metric="profit" aria-pressed="false">Lucro estimado</button>
   <button type="button" class="action" data-chart-metric="orders" aria-pressed="false">Pedidos pagos</button>
- </div>
- <div class="performance-chart-options performance-chart-view" role="group" aria-label="Visualização do gráfico">
-  <button type="button" class="action" id="performanceChartOverview" aria-pressed="true">Visão geral</button>
-  <button type="button" class="action" id="performanceChartDetail" aria-pressed="false">Detalhe</button>
  </div>
  <p class="note" id="performanceChartBest"></p>
  <p id="performanceChartValue" aria-live="polite"></p>
@@ -1841,7 +1842,7 @@ const performanceClock=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Pa
 const performanceMetrics={revenue:'Faturamento',profit:'Lucro estimado',orders:'Pedidos pagos'};
 let performanceMetric='revenue';
 let performanceSelected=null;
-let performanceOverview=true;
+let performanceZoom=1;
 function performanceTime(date){
  const parts=Object.fromEntries(performanceClock.formatToParts(date).map(part=>[part.type,part.value]));
  return {day:parts.year+'-'+parts.month+'-'+parts.day,hour:parts.hour};
@@ -1898,6 +1899,10 @@ function performanceScale(rows,metric){
  const ticks=Array.from({length:Math.round((max-min)/step)+1},(_,index)=>min+index*step);
  return {min,max,ticks};
 }
+function sizePerformanceColumns(bars,columns,count){
+ columns.style.width=performanceZoom*100+'%';
+ columns.classList.toggle('all-dates',count<=1||bars.clientWidth*performanceZoom/count>=42);
+}
 function renderPerformanceChart(){
  const plot=document.getElementById('performanceChartPlot');
  const grid=document.getElementById('performanceChartAxis');
@@ -1906,9 +1911,8 @@ function renderPerformanceChart(){
  const value=document.getElementById('performanceChartValue');
  const chart=financeSummary?.chart;
  const rows=chart?.rows??[];
- bars.classList.toggle('is-overview',performanceOverview);
- bars.classList.toggle('is-dense',rows.length>22);
- if(performanceOverview)bars.scrollLeft=0;
+ const columns=document.createElement('div');
+ columns.className='performance-columns';
  const metric=performanceMetric;
  const format=n=>n===null?'Indisponível':metric==='orders'?n.toLocaleString('pt-BR')+(n===1?' pedido':' pedidos'):money(n/100);
  const comparable=rows.filter(row=>row.orders>0&&row[metric]!==null);
@@ -1942,7 +1946,7 @@ function renderPerformanceChart(){
  function select(row){
   performanceSelected=row.key;
   value.textContent=label(row)+' · '+format(row[metric])+(metric==='profit'&&row.calculated<row.orders?' · '+row.calculated+' de '+row.orders+' pedidos calculados':'');
-  for(const button of bars.children)button.setAttribute('aria-pressed',String(button.dataset.key===row.key));
+  for(const button of columns.children)button.setAttribute('aria-pressed',String(button.dataset.key===row.key));
  }
  const labelInterval=Math.max(1,Math.ceil(rows.length/5));
  for(const [index,row] of rows.entries()){
@@ -1962,22 +1966,16 @@ function renderPerformanceChart(){
    track.append(fill);
   }
   button.append(track);
-  if(!performanceOverview||index%labelInterval===0){
-   const date=document.createElement('span');
-   date.className='performance-chart-date';
-   date.textContent=performanceBarLabel(chart.unit,row.key,true);
-   if(performanceOverview){
-    date.style.left=(index+0.5)/rows.length*100+'%';
-    if(index===0)date.style.transform='none';
-   }
-   button.append(date);
-  }
+  const date=document.createElement('span');
+  date.className='performance-chart-date'+(index%labelInterval===0?' is-reference':'');
+  date.textContent=performanceBarLabel(chart.unit,row.key,true);
+  button.append(date);
   button.addEventListener('click',()=>select(row));
-  bars.append(button);
+  columns.append(button);
  }
+ bars.append(columns);
+ sizePerformanceColumns(bars,columns,rows.length);
  select(selected);
- const active=Array.from(bars.children).find(button=>button.dataset.key===selected.key);
- if(active&&!performanceOverview)bars.scrollLeft=Math.max(0,active.offsetLeft-bars.firstElementChild.offsetLeft-bars.clientWidth/2);
 }
 function renderFinanceTotals(){
  if(document.querySelector('[data-finance-tab="history"]')?.getAttribute('aria-pressed')==='true')renderFinanceHistory();
@@ -2034,16 +2032,34 @@ for(const id of ['performancePeriod','performanceStart','performanceEnd']){
  document.getElementById(id).addEventListener('change',()=>loadFinanceMonth());
 }
 document.getElementById('refreshFinance').addEventListener('click',()=>loadFinanceMonth(true));
-const performanceOverviewButton=document.getElementById('performanceChartOverview');
-const performanceDetailButton=document.getElementById('performanceChartDetail');
-for(const button of [performanceOverviewButton,performanceDetailButton]){
- button.addEventListener('click',()=>{
-  performanceOverview=button===performanceOverviewButton;
-  performanceOverviewButton.setAttribute('aria-pressed',String(performanceOverview));
-  performanceDetailButton.setAttribute('aria-pressed',String(!performanceOverview));
-  renderPerformanceChart();
- });
+const performanceBars=document.getElementById('performanceChartBars');
+let performancePinch=null;
+function performanceTouch(touches){
+ const [a,b]=touches;
+ return {
+  distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),
+  center:(a.clientX+b.clientX)/2-performanceBars.getBoundingClientRect().left
+ };
 }
+performanceBars.addEventListener('touchstart',event=>{
+ if(event.touches.length!==2)return;
+ const {distance,center}=performanceTouch(event.touches);
+ if(!distance)return;
+ performancePinch={distance,zoom:performanceZoom,anchor:(performanceBars.scrollLeft+center)/performanceZoom};
+ if(event.cancelable)event.preventDefault();
+},{passive:false});
+performanceBars.addEventListener('touchmove',event=>{
+ const columns=performanceBars.firstElementChild;
+ if(!performancePinch||event.touches.length!==2||!columns)return;
+ if(event.cancelable)event.preventDefault();
+ const {distance,center}=performanceTouch(event.touches);
+ const count=columns.childElementCount;
+ const maxZoom=Math.max(1,count*56/Math.max(1,performanceBars.clientWidth));
+ performanceZoom=Math.min(maxZoom,Math.max(1,performancePinch.zoom*distance/performancePinch.distance));
+ sizePerformanceColumns(performanceBars,columns,count);
+ performanceBars.scrollLeft=performancePinch.anchor*performanceZoom-center;
+},{passive:false});
+for(const name of ['touchend','touchcancel'])performanceBars.addEventListener(name,()=>{performancePinch=null},{passive:true});
 document.querySelectorAll('[data-chart-metric]').forEach(button=>button.addEventListener('click',()=>{
  performanceMetric=button.dataset.chartMetric;
  performanceSelected=null;
