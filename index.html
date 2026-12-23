@@ -430,7 +430,14 @@ html.light #finance .finance-overview-metrics .caption{color:#53606b}
 .performance-chart-bars{display:flex;gap:4px;overflow-x:auto;padding:3px 2px 6px}
 .performance-chart-bar{display:grid;grid-template-rows:108px auto;gap:5px;flex:1 0 36px;min-width:36px;background:none;color:inherit;border:0;padding:0;cursor:pointer;font:inherit;font-size:11px}
 .performance-chart-bar:focus-visible{outline:2px solid var(--lucra-green)}
-.performance-chart-track{position:relative;display:block;background:linear-gradient(to top,transparent var(--axis),#7778 var(--axis),#7778 calc(var(--axis) + 1px),transparent calc(var(--axis) + 1px))}
+.performance-chart-plot{--plot-height:140px;position:relative;padding-inline-start:68px}
+.performance-chart-axis{position:absolute;inset:3px 0 auto;height:var(--plot-height);pointer-events:none}
+.performance-chart-tick{position:absolute;inset-inline:0;display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px;align-items:center;transform:translateY(50%);font-size:11px;line-height:1;white-space:nowrap}
+.performance-chart-tick span{text-align:right}
+.performance-chart-tick::after{content:"";border-top:1px solid #8885}
+.performance-chart-tick.is-zero::after{border-top-color:#888a}
+.performance-chart-plot .performance-chart-bar{grid-template-rows:var(--plot-height) auto}
+.performance-chart-track{position:relative;display:block}
 .performance-chart-fill{position:absolute;left:18%;right:18%;bottom:var(--bottom);height:var(--height);border-radius:3px;background:var(--lucra-green);opacity:.55}
 .performance-chart-bar[aria-pressed="true"] .performance-chart-fill{opacity:1}
 .performance-chart-fill.negative{background:#fa7b7b}
@@ -582,7 +589,10 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
  </div>
  <p class="note" id="performanceChartBest"></p>
  <p id="performanceChartValue" aria-live="polite"></p>
- <div class="performance-chart-bars" id="performanceChartBars"></div>
+ <div class="performance-chart-plot" id="performanceChartPlot" hidden>
+  <div class="performance-chart-axis" id="performanceChartAxis" aria-hidden="true"></div>
+  <div class="performance-chart-bars" id="performanceChartBars"></div>
+ </div>
 </section>
 <div class="card full hidden" data-finance-panel="expenses"><h2>Gastos com anúncios</h2><p class="sub">Informe o valor <strong>total acumulado</strong> no mês. Ao atualizar, o novo valor substitui o anterior.</p><div class="inline-editor"><label class="field">Total mensal (R$)<input id="adsCost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="saveAds" type="button">Salvar valor</button></div></div>
 <div class="card full hidden" data-finance-panel="expenses"><div class="card-head"><h2>Gastos fixos mensais</h2><span class="muted" style="font-size:12px">Repetem todo mês</span></div><p class="sub">Cadastre uma vez. Os valores passam a valer no mês escolhido e nos próximos; alterações futuras preservam os meses anteriores.</p><div id="fixedList"></div><div class="expense-form"><label class="field">Categoria<input id="fixedCategory" maxlength="70" placeholder="Ex.: Plataforma, aluguel"></label><label class="field">Valor mensal (R$)<input id="fixedValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addFixed" type="button">Adicionar</button></div><p class="note" id="fixedError" role="status"></p></div>
@@ -1865,7 +1875,20 @@ function performanceBarLabel(unit,key,short=false){
  const options=unit==='month'?{month:short?'short':'long',year:'2-digit'}:{day:'numeric',month:short?'numeric':'long'};
  return new Intl.DateTimeFormat('pt-BR',{...options,timeZone:'UTC'}).format(date);
 }
+function performanceScale(rows,metric){
+ const values=rows.map(row=>row[metric]??0);
+ const low=Math.min(0,...values),high=Math.max(0,...values);
+ const raw=Math.max(metric==='orders'?1:100,(high-low)/5);
+ const power=10**Math.floor(Math.log10(raw));
+ const step=power*[1,2,5,10].find(factor=>factor*power>=raw);
+ const min=Math.floor(low/step)*step;
+ const max=Math.max(min+step,Math.ceil(high/step)*step);
+ const ticks=Array.from({length:Math.round((max-min)/step)+1},(_,index)=>min+index*step);
+ return {min,max,ticks};
+}
 function renderPerformanceChart(){
+ const plot=document.getElementById('performanceChartPlot');
+ const grid=document.getElementById('performanceChartAxis');
  const bars=document.getElementById('performanceChartBars');
  const best=document.getElementById('performanceChartBest');
  const value=document.getElementById('performanceChartValue');
@@ -1875,6 +1898,8 @@ function renderPerformanceChart(){
  const format=n=>n===null?'Indisponível':metric==='orders'?n.toLocaleString('pt-BR')+(n===1?' pedido':' pedidos'):money(n/100);
  const comparable=rows.filter(row=>row.orders>0&&row[metric]!==null);
  bars.replaceChildren();
+ grid.replaceChildren();
+ plot.hidden=!comparable.length;
  best.textContent='';
  value.textContent='';
  if(!comparable.length){
@@ -1885,10 +1910,19 @@ function renderPerformanceChart(){
  const label=row=>performanceBarLabel(chart.unit,row.key);
  const bestLabel={hour:'Melhor horário',day:'Melhor dia',month:'Melhor mês'}[chart.unit];
  best.textContent=bestLabel+': '+label(peak)+' · '+format(peak[metric]);
- const min=Math.min(0,...rows.map(row=>row[metric]??0));
- const max=Math.max(0,...rows.map(row=>row[metric]??0));
- const range=max-min||1;
+ const {min,max,ticks}=performanceScale(rows,metric);
+ const range=max-min;
  const axis=-min/range*100;
+ const tickFormat=new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:2});
+ for(const tick of ticks){
+  const mark=document.createElement('div');
+  mark.className='performance-chart-tick'+(tick===0?' is-zero':'');
+  mark.style.bottom=(tick-min)/range*100+'%';
+  const text=document.createElement('span');
+  text.textContent=metric==='orders'?tick.toLocaleString('pt-BR'):'R$ '+tickFormat.format(tick/100);
+  mark.append(text);
+  grid.append(mark);
+ }
  const selected=rows.find(row=>row.key===performanceSelected)??peak;
  function select(row){
   performanceSelected=row.key;
@@ -1902,7 +1936,6 @@ function renderPerformanceChart(){
   button.dataset.key=row.key;
   button.setAttribute('aria-label',label(row)+' · '+format(row[metric]));
   const n=row[metric]??0;
-  button.style.setProperty('--axis',axis+'%');
   button.style.setProperty('--bottom',(axis+Math.min(0,n)/range*100)+'%');
   button.style.setProperty('--height',Math.abs(n)/range*100+'%');
   const track=document.createElement('span');
