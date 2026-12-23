@@ -438,6 +438,13 @@ html.light #finance .finance-overview-metrics .caption{color:#53606b}
 .performance-chart-tick.is-zero::after{border-top-color:#888a}
 .performance-chart-plot .performance-chart-bar{grid-template-rows:var(--plot-height) auto}
 .performance-chart-track{position:relative;display:block}
+.performance-chart-view{margin-top:8px}
+.performance-chart-bars.is-overview{position:relative;gap:1px;overflow:hidden;padding-bottom:28px}
+.performance-chart-bars.is-overview .performance-chart-bar{flex:1 1 0;min-width:0;grid-template-rows:var(--plot-height);gap:0}
+.performance-chart-bars.is-overview:not(.is-dense) .performance-chart-fill{left:8%;right:8%}
+.performance-chart-bars.is-overview.is-dense .performance-chart-fill{left:0;right:0}
+.performance-chart-bars.is-overview .performance-chart-date{position:absolute;top:calc(var(--plot-height) + 8px);transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+.performance-chart-bars.is-overview .performance-chart-date:first-of-type{transform:translateX(-50%)}
 .performance-chart-fill{position:absolute;left:18%;right:18%;bottom:var(--bottom);height:var(--height);border-radius:3px;background:var(--lucra-green);opacity:.55}
 .performance-chart-bar[aria-pressed="true"] .performance-chart-fill{opacity:1}
 .performance-chart-fill.negative{background:#fa7b7b}
@@ -586,6 +593,10 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
   <button type="button" class="action" data-chart-metric="revenue" aria-pressed="true">Faturamento</button>
   <button type="button" class="action" data-chart-metric="profit" aria-pressed="false">Lucro estimado</button>
   <button type="button" class="action" data-chart-metric="orders" aria-pressed="false">Pedidos pagos</button>
+ </div>
+ <div class="performance-chart-options performance-chart-view" role="group" aria-label="Visualização do gráfico">
+  <button type="button" class="action" id="performanceChartOverview" aria-pressed="true">Visão geral</button>
+  <button type="button" class="action" id="performanceChartDetail" aria-pressed="false">Detalhe</button>
  </div>
  <p class="note" id="performanceChartBest"></p>
  <p id="performanceChartValue" aria-live="polite"></p>
@@ -1830,6 +1841,7 @@ const performanceClock=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Pa
 const performanceMetrics={revenue:'Faturamento',profit:'Lucro estimado',orders:'Pedidos pagos'};
 let performanceMetric='revenue';
 let performanceSelected=null;
+let performanceOverview=true;
 function performanceTime(date){
  const parts=Object.fromEntries(performanceClock.formatToParts(date).map(part=>[part.type,part.value]));
  return {day:parts.year+'-'+parts.month+'-'+parts.day,hour:parts.hour};
@@ -1894,6 +1906,9 @@ function renderPerformanceChart(){
  const value=document.getElementById('performanceChartValue');
  const chart=financeSummary?.chart;
  const rows=chart?.rows??[];
+ bars.classList.toggle('is-overview',performanceOverview);
+ bars.classList.toggle('is-dense',rows.length>22);
+ if(performanceOverview)bars.scrollLeft=0;
  const metric=performanceMetric;
  const format=n=>n===null?'Indisponível':metric==='orders'?n.toLocaleString('pt-BR')+(n===1?' pedido':' pedidos'):money(n/100);
  const comparable=rows.filter(row=>row.orders>0&&row[metric]!==null);
@@ -1929,7 +1944,8 @@ function renderPerformanceChart(){
   value.textContent=label(row)+' · '+format(row[metric])+(metric==='profit'&&row.calculated<row.orders?' · '+row.calculated+' de '+row.orders+' pedidos calculados':'');
   for(const button of bars.children)button.setAttribute('aria-pressed',String(button.dataset.key===row.key));
  }
- for(const row of rows){
+ const labelInterval=Math.max(1,Math.ceil(rows.length/5));
+ for(const [index,row] of rows.entries()){
   const button=document.createElement('button');
   button.type='button';
   button.className='performance-chart-bar';
@@ -1945,13 +1961,23 @@ function renderPerformanceChart(){
    fill.className='performance-chart-fill'+(n<0?' negative':'');
    track.append(fill);
   }
-  button.append(track,performanceBarLabel(chart.unit,row.key,true));
+  button.append(track);
+  if(!performanceOverview||index%labelInterval===0){
+   const date=document.createElement('span');
+   date.className='performance-chart-date';
+   date.textContent=performanceBarLabel(chart.unit,row.key,true);
+   if(performanceOverview){
+    date.style.left=(index+0.5)/rows.length*100+'%';
+    if(index===0)date.style.transform='none';
+   }
+   button.append(date);
+  }
   button.addEventListener('click',()=>select(row));
   bars.append(button);
  }
  select(selected);
  const active=Array.from(bars.children).find(button=>button.dataset.key===selected.key);
- if(active)bars.scrollLeft=Math.max(0,active.offsetLeft-bars.firstElementChild.offsetLeft-bars.clientWidth/2);
+ if(active&&!performanceOverview)bars.scrollLeft=Math.max(0,active.offsetLeft-bars.firstElementChild.offsetLeft-bars.clientWidth/2);
 }
 function renderFinanceTotals(){
  if(document.querySelector('[data-finance-tab="history"]')?.getAttribute('aria-pressed')==='true')renderFinanceHistory();
@@ -2008,6 +2034,16 @@ for(const id of ['performancePeriod','performanceStart','performanceEnd']){
  document.getElementById(id).addEventListener('change',()=>loadFinanceMonth());
 }
 document.getElementById('refreshFinance').addEventListener('click',()=>loadFinanceMonth(true));
+const performanceOverviewButton=document.getElementById('performanceChartOverview');
+const performanceDetailButton=document.getElementById('performanceChartDetail');
+for(const button of [performanceOverviewButton,performanceDetailButton]){
+ button.addEventListener('click',()=>{
+  performanceOverview=button===performanceOverviewButton;
+  performanceOverviewButton.setAttribute('aria-pressed',String(performanceOverview));
+  performanceDetailButton.setAttribute('aria-pressed',String(!performanceOverview));
+  renderPerformanceChart();
+ });
+}
 document.querySelectorAll('[data-chart-metric]').forEach(button=>button.addEventListener('click',()=>{
  performanceMetric=button.dataset.chartMetric;
  performanceSelected=null;
