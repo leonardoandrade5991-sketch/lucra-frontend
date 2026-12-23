@@ -543,7 +543,6 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
 <p id="ordersPendingNotice" class="hidden"><span id="ordersPendingCount"></span> · <button type="button" id="pendingOrdersToggle" aria-pressed="false">Ver pedidos →</button></p><div class="card" id="ordersPanel"><div class="order-header-top"><div><h2>Lista de pedidos</h2><p class="sub">Toque em um pedido para consultar seus detalhes.</p></div><span class="muted" style="font-size:12px">Aguardando conexão</span></div><label class="field order-search-label">Buscar pedido ou cliente<input id="ordersSearch" placeholder="Número do pedido ou nome do cliente" autocomplete="off"></label><div id="ordersList" class="orders-list"></div></div><div id="salesAnalytics" class="card hidden"><div class="card-head"><h2 id="salesAnalyticsTitle"></h2><select class="select" id="salesSort" aria-label="Ordenar ranking"><option value="pedidos">Mais pedidos</option><option value="receita">Maior faturamento</option><option value="menos">Menos pedidos</option><option value="lucro">Maior lucro estimado</option></select></div><div id="salesAnalyticsBody" aria-live="polite"></div></div>
 </section>
 <section id="finance" class="hidden">
-<div class="finance-tabs" role="group" aria-label="Seções do Financeiro"><button type="button" class="action" data-finance-tab="result" aria-pressed="true">Resultado</button><button type="button" class="action" data-finance-tab="expenses" aria-pressed="false">Despesas</button></div>
 <div class="card finance-period"><label class="field">Mês de referência<input type="month" id="financeMonth"></label></div><p class="note" id="financeStatus" role="status"></p>
 <div class="finance-goal-strip" id="financeGoalStrip" data-finance-panel="result">
  <div class="finance-goal-top"><strong id="financeGoalTarget">Meta de faturamento</strong><span id="financeGoalMissing"></span><button type="button" class="action" id="financeGoalEdit" aria-label="Editar meta de faturamento" aria-expanded="false" aria-controls="financeGoalForm" disabled>✎</button></div>
@@ -555,12 +554,12 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
  <article class="card kpi finance-wide"><div class="caption">Faturamento</div><div class="number" id="finRevenue">—</div></article>
  <article class="card kpi"><div class="caption">Pedidos pagos</div><div class="number" id="finPaidOrders">—</div></article>
  <article class="card kpi"><div class="caption">Ticket médio</div><div class="number" id="finTicket">—</div></article>
- <article class="card kpi finance-wide finance-profit"><div class="caption">Lucro estimado</div><div class="number" id="profitDetail">—</div></article>
+ <article class="card kpi finance-wide finance-profit"><div class="caption">Lucro estimado</div><div class="number" id="profitDetail">—</div><p class="note" id="financeProfitCoverage"></p></article>
 </div>
 <div class="card full hidden" data-finance-panel="expenses"><h2>Gastos com anúncios</h2><p class="sub">Informe o valor <strong>total acumulado</strong> no mês. Ao atualizar, o novo valor substitui o anterior.</p><div class="inline-editor"><label class="field">Total mensal (R$)<input id="adsCost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="saveAds" type="button">Salvar valor</button></div></div>
 <div class="card full hidden" data-finance-panel="expenses"><div class="card-head"><h2>Gastos fixos mensais</h2><span class="muted" style="font-size:12px">Repetem todo mês</span></div><p class="sub">Cadastre uma vez. Os valores passam a valer no mês escolhido e nos próximos; alterações futuras preservam os meses anteriores.</p><div id="fixedList"></div><div class="expense-form"><label class="field">Categoria<input id="fixedCategory" maxlength="70" placeholder="Ex.: Plataforma, aluguel"></label><label class="field">Valor mensal (R$)<input id="fixedValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addFixed" type="button">Adicionar</button></div><p class="note" id="fixedError" role="status"></p></div>
 <div class="card full hidden" data-finance-panel="expenses"><div class="card-head"><h2>Outras despesas</h2><span class="muted" style="font-size:12px">Categorias livres</span></div><p class="sub">Crie categorias com qualquer nome. Você poderá editar ou excluir os valores do mês.</p><div class="expense-list" id="expenseList"></div><div class="expense-form"><label class="field">Categoria<input id="expenseCategory" maxlength="70" placeholder="Ex.: Embalagens, aluguel, aplicativos"></label><label class="field">Valor mensal (R$)<input id="expenseValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addExpense" type="button">Adicionar</button></div><p class="note" id="expenseError" role="status"></p></div>
-<div class="hidden" id="financeGoalPanel" data-finance-panel="goals"></div><div class="card hidden" data-finance-panel="history"><h2>Histórico mensal</h2><p class="sub">Meses já consultados neste navegador. Selecione outro mês acima e atualize para incluí-lo.</p><div id="financeHistory"></div></div><div class="card full" data-finance-panel="result"><h2>Resumo financeiro do mês</h2><p class="note" id="financeBreakdownStatus"></p><div id="financeBreakdown"></div><p class="note">O resultado dos pedidos já desconta custo atual das peças, taxas, estornos informados e frete estimado. Despesas lançadas ficam salvas neste navegador.</p></div>
+<div class="hidden" id="financeGoalPanel" data-finance-panel="goals"></div><div class="card hidden" data-finance-panel="history"><h2>Histórico mensal</h2><p class="sub">Meses já consultados neste navegador. Selecione outro mês acima e atualize para incluí-lo.</p><div id="financeHistory"></div></div><div class="card full" data-finance-panel="result"><h2>Indicadores de vendas</h2><div id="financeBreakdown"></div></div>
 </section>
 <section id="clients" class="hidden">
  <div class="card">
@@ -696,7 +695,7 @@ function renderProducts(){const sort=document.getElementById('productSort').valu
 function renderStockTotals(){const cost=products.reduce((sum,p)=>sum+p.stock*p.cost,0);const sales=products.reduce((sum,p)=>sum+p.stock*p.price,0);document.getElementById('stockCostTotal').textContent=money(cost);document.getElementById('stockSalesTotal').textContent=money(sales)}
 renderTopProducts();renderProducts();renderStockTotals();document.getElementById('productSort').addEventListener('change',renderProducts);
 const barData=[25,45,35,70,55,90,65];document.getElementById('bars').innerHTML=barData.map((n,i)=>`<div class="barcol"><div class="bar" style="height:${n}%"></div><span>${['S','T','Q','Q','S','S','D'][i]}</span></div>`).join('');
-const titles={payments:['Pagamentos','Acompanhe recebimentos e taxas por forma de pagamento.'],regions:['Regiões','Veja de onde vêm os pedidos da sua loja.'],clients:['Clientes','Consulte o histórico de compras dos seus clientes.'],overview:['Visão geral','Acompanhe o desempenho da sua loja.'],products:['Produtos','Consulte seus produtos e acompanhe o estoque.'],orders:['Pedidos','Consulte os pedidos da sua loja.'],finance:['Financeiro','Acompanhe custos e despesas por mês.'],settings:['Configurações','Gerencie sua conta.']};
+const titles={payments:['Pagamentos','Acompanhe recebimentos e taxas por forma de pagamento.'],regions:['Regiões','Veja de onde vêm os pedidos da sua loja.'],clients:['Clientes','Consulte o histórico de compras dos seus clientes.'],overview:['Visão geral','Acompanhe o desempenho da sua loja.'],products:['Produtos','Consulte seus produtos e acompanhe o estoque.'],orders:['Pedidos','Consulte os pedidos da sua loja.'],finance:['Financeiro','Acompanhe as vendas e a meta mensal.'],settings:['Configurações','Gerencie sua conta.']};
 
 function syncDrawerState(){
     const open=document.body.classList.contains('menu-open');
@@ -1680,7 +1679,7 @@ function financeSnapshotKey(user,month){
 function saveFinanceSnapshot(key,summary){
  try{
   const {faturamento,frete_total,lucro_estimado,pedidos_calculados,pedidos_pendentes,frete_estimado_por_checkout,quantidade_pedidos}=summary;
-  const snapshot={loja:summary.loja,faturamento,frete_total,lucro_estimado,pedidos_calculados,pedidos_pendentes,frete_estimado_por_checkout,quantidade_pedidos,updatedAt:Date.now()};
+  const snapshot={salesItems:summary.salesItems,loja:summary.loja,faturamento,frete_total,lucro_estimado,pedidos_calculados,pedidos_pendentes,frete_estimado_por_checkout,quantidade_pedidos,updatedAt:Date.now()};
   localStorage.setItem(key,JSON.stringify(snapshot));
  }catch{}
 }
@@ -1716,7 +1715,7 @@ async function loadFinanceMonth(force=false){
   if(saved){
    financeSummary=saved;
    financeStatus='Dados salvos de '+new Date(saved.updatedAt).toLocaleString('pt-BR')+' · Atualizando... · '+coverageLabel(saved);
-   if(!force&&saved.loja&&goalCalendar(new Date(saved.updatedAt)).dateKey===goalCalendar().dateKey){
+   if(!force&&saved.loja&&saved.salesItems&&goalCalendar(new Date(saved.updatedAt)).dateKey===goalCalendar().dateKey){
     financeStatus='Dados salvos de '+new Date(saved.updatedAt).toLocaleString('pt-BR')+' · '+coverageLabel(saved);
     return;
    }
@@ -1734,8 +1733,8 @@ async function loadFinanceMonth(force=false){
   if(!response.ok)throw new Error(response.status===401?'Faça login novamente.':'Não foi possível consultar os pedidos.');
   const result=await response.json();
   if(request!==financeRequest)return;
-  financeSummary=result;
-  saveFinanceSnapshot(key,result);
+  financeSummary={...result,salesItems:financeSalesItems(result.pedidos)};
+  saveFinanceSnapshot(key,financeSummary);
   financeStatus=result.quantidade_pedidos===0?'Nenhum pedido pago no mês selecionado.':coverageLabel(result);
  }catch(error){
   if(request!==financeRequest)return;
@@ -1797,33 +1796,45 @@ function renderFinanceGoal(){
  el('financeGoalPace').textContent=remaining>0&&financeMonth.value===calendar.monthKey
   ? money(pace)+'/dia · '+days+(days===1?' dia restante':' dias restantes')+dailyOrders:'';
 }
+function financeSalesItems(orders){
+ if(!Array.isArray(orders))return null;
+ let units=0;
+ const products=new Set();
+ for(const order of orders){
+  for(const item of order.produtos||[]){
+   const quantity=Number(item.quantidade);
+   if(!Number.isFinite(quantity)||quantity<=0)continue;
+   units+=quantity;
+   const name=item.nome?.trim().toLocaleLowerCase('pt-BR');
+   const key=item.produto_id!=null?'id:'+item.produto_id:name?'nome:'+name:null;
+   if(key)products.add(key);
+  }
+ }
+ return {units,products:products.size};
+}
 function renderFinanceTotals(){
  if(document.querySelector('[data-finance-tab="history"]')?.getAttribute('aria-pressed')==='true')renderFinanceHistory();
- const f=currentFinance();
- const ads=f.ads==null?null:Number(f.ads);
- const fixed=activeFixed(financeMonth.value).reduce((sum,item)=>sum+Number(item.version.amount),0);
- const other=f.expenses.reduce((sum,item)=>sum+Number(item.amount),0);
  const result=financeSummary?.lucro_estimado??null;
  const revenue=financeSummary?.faturamento??null;
- const shipping=financeSummary?.frete_total??null;
- const net=result===null?null:result-(ads??0)-fixed-other;
- const margin=net!==null&&revenue>0&&ads!==null&&financeSummary.pedidos_pendentes===0
-  ? new Intl.NumberFormat('pt-BR',{style:'percent',maximumFractionDigits:1}).format(net/revenue) : '—';
  const format=value=>value===null?'—':money(value);
  const metric=(id,value)=>document.getElementById(id).textContent=value;
- metric('finRevenue',format(revenue));
  const count=financeSummary?.quantidade_pedidos;
- metric('finPaidOrders',Number.isFinite(count)?count.toLocaleString('pt-BR'):'—');
+ const items=financeSummary?.salesItems;
+ const countFormat=value=>Number.isFinite(value)?value.toLocaleString('pt-BR',{maximumFractionDigits:2}):'—';
+ metric('finRevenue',format(revenue));
+ metric('finPaidOrders',countFormat(count));
  metric('finTicket',Number.isFinite(count)&&revenue!==null?money(count>0?revenue/count:0):'—');
- metric('profitDetail',format(net));
- document.getElementById('profitDetail').closest('article').classList.toggle('finance-profit',net!==null&&net>=0);
+ metric('profitDetail',format(result));
+ metric('financeProfitCoverage',result===null?'':coverageLabel(financeSummary));
+ document.getElementById('profitDetail').closest('article').classList.toggle('finance-profit',result!==null&&result>=0);
  renderFinanceGoal();
- const status=financeStatus+(result!==null&&ads===null?' · Anúncios ainda sem valor lançado.':'');
- metric('financeStatus',status);
- metric('financeBreakdownStatus',status);
- const lines=[['Resultado dos pedidos',format(result)],['Anúncios',format(ads)],
-  ['Gastos fixos',format(fixed)],['Outras despesas',format(other)],
-  ['Frete cobrado no checkout',format(shipping)],['Lucro estimado após despesas lançadas',format(net)],['Margem estimada',margin]];
+ metric('financeStatus',financeStatus);
+ const lines=[
+  ['Unidades vendidas',countFormat(items?.units)],
+  ['Produtos diferentes vendidos',countFormat(items?.products)],
+  ['Itens por pedido',countFormat(items&&Number.isFinite(count)?(count>0?items.units/count:0):null)],
+  ['Unidades por produto vendido',countFormat(items?(items.products>0?items.units/items.products:0):null)]
+ ];
  document.getElementById('financeBreakdown').innerHTML=lines.map(([label,value])=>
   '<div class="finance-line"><span>'+label+'</span><strong>'+value+'</strong></div>').join('');
 }
