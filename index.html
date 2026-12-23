@@ -410,6 +410,12 @@ html.light .page-refresh{color:#127950}
 #finance .finance-overview-metrics.hidden{display:none}
 .finance-wide{grid-column:1/-1}
 #finance .finance-overview-metrics .number{font-size:clamp(20px,5vw,30px);overflow-wrap:anywhere}
+#finance .finance-indicator{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:12px}
+#finance .finance-indicator .nav-icon{width:18px;height:18px;color:var(--lucra-green)}
+#finance .finance-indicator-value{min-width:0;padding-inline-start:9px;border-inline-start:1px solid currentColor}
+#finance .finance-indicator .note{margin:4px 0 0}
+#finance .finance-units .finance-indicator-value{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#finance .finance-units .number{margin:0}
 #finance .finance-profit .number{color:var(--lucra-green)}
 #paymentPanel{margin-top:14px}
 #paymentPanel .payment-overview{display:grid;grid-template-columns:minmax(100px,152px) minmax(0,1fr);align-items:center;gap:16px;margin:16px 0}
@@ -540,15 +546,18 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
  <div class="orders-dates hidden" id="performanceDates"><label class="field">De<input id="performanceStart" type="date"></label><label class="field">Até<input id="performanceEnd" type="date"></label></div>
 </div></div><p class="note" id="financeStatus" role="status"></p>
 <div class="metrics finance-metrics finance-overview-metrics" data-finance-panel="result">
- <article class="card kpi finance-wide"><div class="caption">Faturamento</div><div class="number" id="finRevenue">—</div></article>
- <article class="card kpi"><div class="caption">Pedidos pagos</div><div class="number" id="finPaidOrders">—</div></article>
- <article class="card kpi"><div class="caption">Ticket médio</div><div class="number" id="finTicket">—</div></article>
- <article class="card kpi finance-wide finance-profit"><div class="caption">Lucro estimado</div><div class="number" id="profitDetail">—</div><p class="note" id="financeProfitCoverage"></p></article>
+ <article class="card kpi finance-indicator finance-wide"><svg class="nav-icon" aria-hidden="true"><use href="#ico-coins"/></svg><div class="finance-indicator-value"><div class="caption">Faturamento</div><div class="number" id="finRevenue">—</div></div></article>
+ <article class="card kpi finance-indicator"><svg class="nav-icon" aria-hidden="true"><use href="#ico-orders"/></svg><div class="finance-indicator-value"><div class="caption">Pedidos pagos</div><div class="number" id="finPaidOrders">—</div></div></article>
+ <article class="card kpi finance-indicator"><svg class="nav-icon" aria-hidden="true"><use href="#ico-tag"/></svg><div class="finance-indicator-value"><div class="caption">Ticket médio</div><div class="number" id="finTicket">—</div></div></article>
+ <article class="card kpi finance-indicator finance-wide finance-profit"><svg class="nav-icon" aria-hidden="true"><use href="#ico-bars"/></svg><div class="finance-indicator-value"><div class="caption">Lucro estimado</div><div class="number" id="profitDetail">—</div><p class="note" id="financeProfitCoverage"></p></div></article>
+ <article class="card kpi finance-indicator"><svg class="nav-icon" aria-hidden="true"><use href="#ico-trend"/></svg><div class="finance-indicator-value"><div class="caption">Margem estimada</div><div class="number" id="finMargin">—</div></div></article>
+ <article class="card kpi finance-indicator"><svg class="nav-icon" aria-hidden="true"><use href="#ico-coins"/></svg><div class="finance-indicator-value"><div class="caption">Lucro por pedido</div><div class="number" id="finProfitPerOrder">—</div></div></article>
+ <article class="card kpi finance-indicator finance-wide finance-units"><svg class="nav-icon" aria-hidden="true"><use href="#ico-products"/></svg><div class="finance-indicator-value"><div class="caption">Itens vendidos</div><div class="number" id="finUnits">—</div></div></article>
 </div>
 <div class="card full hidden" data-finance-panel="expenses"><h2>Gastos com anúncios</h2><p class="sub">Informe o valor <strong>total acumulado</strong> no mês. Ao atualizar, o novo valor substitui o anterior.</p><div class="inline-editor"><label class="field">Total mensal (R$)<input id="adsCost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="saveAds" type="button">Salvar valor</button></div></div>
 <div class="card full hidden" data-finance-panel="expenses"><div class="card-head"><h2>Gastos fixos mensais</h2><span class="muted" style="font-size:12px">Repetem todo mês</span></div><p class="sub">Cadastre uma vez. Os valores passam a valer no mês escolhido e nos próximos; alterações futuras preservam os meses anteriores.</p><div id="fixedList"></div><div class="expense-form"><label class="field">Categoria<input id="fixedCategory" maxlength="70" placeholder="Ex.: Plataforma, aluguel"></label><label class="field">Valor mensal (R$)<input id="fixedValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addFixed" type="button">Adicionar</button></div><p class="note" id="fixedError" role="status"></p></div>
 <div class="card full hidden" data-finance-panel="expenses"><div class="card-head"><h2>Outras despesas</h2><span class="muted" style="font-size:12px">Categorias livres</span></div><p class="sub">Crie categorias com qualquer nome. Você poderá editar ou excluir os valores do mês.</p><div class="expense-list" id="expenseList"></div><div class="expense-form"><label class="field">Categoria<input id="expenseCategory" maxlength="70" placeholder="Ex.: Embalagens, aluguel, aplicativos"></label><label class="field">Valor mensal (R$)<input id="expenseValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addExpense" type="button">Adicionar</button></div><p class="note" id="expenseError" role="status"></p></div>
-<div class="hidden" id="financeGoalPanel" data-finance-panel="goals"></div><div class="card hidden" data-finance-panel="history"><h2>Histórico mensal</h2><p class="sub">Meses já consultados neste navegador. Selecione outro mês acima e atualize para incluí-lo.</p><div id="financeHistory"></div></div><div class="card full" data-finance-panel="result"><h2>Indicadores de vendas</h2><div id="financeBreakdown"></div></div>
+<div class="hidden" id="financeGoalPanel" data-finance-panel="goals"></div><div class="card hidden" data-finance-panel="history"><h2>Histórico mensal</h2><p class="sub">Meses já consultados neste navegador. Selecione outro mês acima e atualize para incluí-lo.</p><div id="financeHistory"></div></div>
 </section>
 <section id="clients" class="hidden">
  <div class="card">
@@ -1667,7 +1676,7 @@ function financeSnapshotKey(user,month){
 function saveFinanceSnapshot(key,summary){
  try{
   const {faturamento,frete_total,lucro_estimado,pedidos_calculados,pedidos_pendentes,frete_estimado_por_checkout,quantidade_pedidos}=summary;
-  const snapshot={salesItems:summary.salesItems,loja:summary.loja,faturamento,frete_total,lucro_estimado,pedidos_calculados,pedidos_pendentes,frete_estimado_por_checkout,quantidade_pedidos,updatedAt:Date.now()};
+  const snapshot={profitRevenue:summary.profitRevenue,salesItems:summary.salesItems,loja:summary.loja,faturamento,frete_total,lucro_estimado,pedidos_calculados,pedidos_pendentes,frete_estimado_por_checkout,quantidade_pedidos,updatedAt:Date.now()};
   localStorage.setItem(key,JSON.stringify(snapshot));
  }catch{}
 }
@@ -1706,13 +1715,13 @@ async function loadFinanceMonth(force=false){
   if(saved){
    financeSummary=saved;
    financeStatus='Dados salvos de '+new Date(saved.updatedAt).toLocaleString('pt-BR')+' · Atualizando... · '+coverageLabel(saved);
-   if(!force&&saved.salesItems&&goalCalendar(new Date(saved.updatedAt)).dateKey===goalCalendar().dateKey){
+   if(!force&&saved.salesItems&&Object.hasOwn(saved,"profitRevenue")&&goalCalendar(new Date(saved.updatedAt)).dateKey===goalCalendar().dateKey){
     financeStatus='Dados salvos de '+new Date(saved.updatedAt).toLocaleString('pt-BR')+' · '+coverageLabel(saved);
     return;
    }
    renderFinanceTotals();
   }
-  const params=period==='month'?{mes:rangeKey}:{inicio:start,fim:end,lista_completa:'true'};
+  const params={inicio:start,fim:end,lista_completa:'true'};
   const response=await fetch(LUCRA_API+'/me/pedidos?'+new URLSearchParams(params),{
    headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'
   });
@@ -1726,7 +1735,7 @@ async function loadFinanceMonth(force=false){
   const result=await response.json();
   if(request!==financeRequest)return;
   if(!Array.isArray(result.pedidos))throw new Error('A consulta não retornou os pedidos do período.');
-  const totals=period==='month'?{}:financeRangeTotals(result.pedidos);
+  const totals=financeRangeTotals(result.pedidos,result.pedidos_calculados);
   financeSummary={...result,...totals,salesItems:financeSalesItems(result.pedidos)};
   saveFinanceSnapshot(key,financeSummary);
   financeStatus=financeSummary.quantidade_pedidos===0?'Nenhum pedido pago no período.':coverageLabel(financeSummary);
@@ -1757,25 +1766,25 @@ async function renderFinanceHistory(){
   target.innerHTML=rows.length?rows.map(([month,snap])=>'<details class="analytics-row"><summary class="analytics-line"><strong>'+escapeHTML(month)+'</strong><b>'+money(snap.faturamento)+' ⌄</b></summary><div class="analytics-details">'+analyticsLine('Pedidos pagos',String(snap.quantidade_pedidos??'—'))+analyticsLine('Resultado estimado dos pedidos',analyticsMoney(snap.lucro_estimado))+analyticsLine('Última consulta',new Date(snap.updatedAt).toLocaleString('pt-BR'))+'</div></details>').join(''):'<p class="note">Nenhum mês consultado ainda.</p>';
  }catch{target.textContent='Histórico indisponível.'}
 }
-function financeRangeTotals(orders){
- const cents=orders.reduce((total,order)=>total+Math.round(Number(order.valor_pago||0)*100),0);
- return {faturamento:cents/100,quantidade_pedidos:orders.length};
+function financeRangeTotals(orders,calculatedCount){
+ const sumCents=rows=>rows.reduce((total,order)=>total+Math.round(Number(order.valor_pago??0)*100),0);
+ const calculated=orders.filter(order=>Number.isFinite(order.lucro_pedido));
+ const hasBase=calculatedCount>0&&calculated.length===calculatedCount&&calculated.every(order=>Number.isFinite(order.valor_pago));
+ return {
+  faturamento:sumCents(orders)/100,
+  quantidade_pedidos:orders.length,
+  profitRevenue:hasBase?sumCents(calculated)/100:null
+ };
 }
 function financeSalesItems(orders){
- if(!Array.isArray(orders))return null;
  let units=0;
- const products=new Set();
  for(const order of orders){
   for(const item of order.produtos||[]){
    const quantity=Number(item.quantidade);
-   if(!Number.isFinite(quantity)||quantity<=0)continue;
-   units+=quantity;
-   const name=item.nome?.trim().toLocaleLowerCase('pt-BR');
-   const key=item.produto_id!=null?'id:'+item.produto_id:name?'nome:'+name:null;
-   if(key)products.add(key);
+   if(Number.isFinite(quantity)&&quantity>0)units+=quantity;
   }
  }
- return {units,products:products.size};
+ return {units};
 }
 function renderFinanceTotals(){
  if(document.querySelector('[data-finance-tab="history"]')?.getAttribute('aria-pressed')==='true')renderFinanceHistory();
@@ -1793,14 +1802,12 @@ function renderFinanceTotals(){
  metric('financeProfitCoverage',result===null?'':coverageLabel(financeSummary));
  document.getElementById('profitDetail').closest('article').classList.toggle('finance-profit',result!==null&&result>=0);
  metric('financeStatus',financeStatus);
- const lines=[
-  ['Unidades vendidas',countFormat(items?.units)],
-  ['Produtos diferentes vendidos',countFormat(items?.products)],
-  ['Itens por pedido',countFormat(items&&Number.isFinite(count)?(count>0?items.units/count:0):null)],
-  ['Unidades por produto vendido',countFormat(items?(items.products>0?items.units/items.products:0):null)]
- ];
- document.getElementById('financeBreakdown').innerHTML=lines.map(([label,value])=>
-  '<div class="finance-line"><span>'+label+'</span><strong>'+value+'</strong></div>').join('');
+ const calculated=financeSummary?.pedidos_calculados;
+ const profitRevenue=financeSummary?.profitRevenue;
+ const margin=result!==null&&profitRevenue>0?regionPercent.format(result/profitRevenue):'—';
+ metric('finMargin',margin);
+ metric('finProfitPerOrder',result!==null&&calculated>0?money(result/calculated):'—');
+ metric('finUnits',countFormat(items?.units));
 }
 
 const finKey='lucra_finance_v05';let financeData={};try{financeData=JSON.parse(localStorage.getItem(finKey)||'{}')||{}}catch(e){financeData={}}
