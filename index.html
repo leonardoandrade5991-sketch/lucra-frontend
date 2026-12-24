@@ -423,6 +423,13 @@ html.light #finance .finance-overview-metrics .caption{color:#53606b}
 #finance .finance-compact-row:first-child{padding-top:0}
 #finance .finance-compact-row:last-child{padding-bottom:0}
 .performance-chart{margin-top:14px}
+.weekday-bars{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:12px}
+.weekday-row{display:grid;grid-template-columns:65px minmax(0,1fr) 39px;align-items:center;gap:9px;font-size:13px}
+.weekday-row strong{text-align:right;font-variant-numeric:tabular-nums}
+.weekday-track{height:13px;background:#8882;border-radius:4px;overflow:hidden}
+.weekday-fill{display:block;height:100%;background:#138449;border-radius:inherit}
+.weekday-row.is-peak .weekday-fill{background:var(--lucra-green)}
+.weekday-peak{padding:9px;background:#15954822;border-radius:7px;font-weight:700}
 .performance-chart-options{display:flex;gap:6px;flex-wrap:wrap}
 .performance-chart-options .action{padding:7px 9px;font-size:13px}
 .performance-chart-options [aria-pressed="true"]{border-color:var(--lucra-green);color:var(--lucra-green)}
@@ -621,6 +628,17 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
   <div class="performance-chart-axis" id="performanceChartAxis-year" aria-hidden="true"></div>
   <div class="performance-chart-bars" id="performanceChartBars-year"></div>
  </div>
+</section>
+<section class="card performance-chart weekday-chart" aria-labelledby="weekdayTitle" data-finance-panel="result">
+ <h2 id="weekdayTitle">Quais dias vendem mais?</h2>
+ <p class="note">Média de pedidos pagos por dia da semana</p>
+ <div class="orders-filters">
+  <label class="field orders-sort">Período do gráfico<select id="weekdayPeriod"><option value="month">Este mês</option><option value="previous">Mês passado</option><option value="specific">Escolher mês</option><option value="all">Todo o histórico</option></select></label>
+  <div id="weekdayMonthField" class="orders-dates hidden"><label class="field">Mês e ano<input type="month" id="weekdayMonth"></label></div>
+ </div>
+ <p id="weekdayStatus" class="note" role="status"></p>
+ <p id="weekdayPeak" class="weekday-peak" hidden></p>
+ <ul id="weekdayBars" class="weekday-bars"></ul>
 </section>
 <div class="card full hidden" data-finance-panel="expenses"><h2>Gastos com anúncios</h2><p class="sub">Informe o valor <strong>total acumulado</strong> no mês. Ao atualizar, o novo valor substitui o anterior.</p><div class="inline-editor"><label class="field">Total mensal (R$)<input id="adsCost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="saveAds" type="button">Salvar valor</button></div></div>
 <div class="card full hidden" data-finance-panel="expenses"><div class="card-head"><h2>Gastos fixos mensais</h2><span class="muted" style="font-size:12px">Repetem todo mês</span></div><p class="sub">Cadastre uma vez. Os valores passam a valer no mês escolhido e nos próximos; alterações futuras preservam os meses anteriores.</p><div id="fixedList"></div><div class="expense-form"><label class="field">Categoria<input id="fixedCategory" maxlength="70" placeholder="Ex.: Plataforma, aluguel"></label><label class="field">Valor mensal (R$)<input id="fixedValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addFixed" type="button">Adicionar</button></div><p class="note" id="fixedError" role="status"></p></div>
@@ -869,7 +887,7 @@ function navigate(page, remember=true){
     if(page==='regions')loadRegions();
     if(page==='payments')loadPayments();
     if(page==='products')loadProductPage();
-    if(page==='finance'){loadFinanceMonth();loadFixedPerformanceCharts()}
+    if(page==='finance'){loadFinanceMonth();loadFixedPerformanceCharts();loadWeekdayChart()}
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
 document.querySelectorAll('[data-finance-tab]').forEach(button=>button.addEventListener('click',()=>setFinanceTab(button.dataset.financeTab)));
@@ -1859,6 +1877,94 @@ const performanceMetrics={revenue:'Faturamento',profit:'Lucro estimado',orders:'
 const fixedPerformanceCharts=Array.from(document.querySelectorAll('[data-performance-chart]'),element=>({
  key:element.dataset.performanceChart,element,metric:'revenue',selected:null,zoom:1,chart:null
 }));
+const weekdayNames=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+const weekdayNumber=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
+const weekdayPeriod=document.getElementById('weekdayPeriod');
+const weekdayMonth=document.getElementById('weekdayMonth');
+let weekdayRequest=0;
+function renderWeekdayChart(payload,status){
+ const list=document.getElementById('weekdayBars');
+ const peak=document.getElementById('weekdayPeak');
+ document.getElementById('weekdayStatus').textContent=status;
+ list.replaceChildren();
+ peak.hidden=true;
+ if(!payload)return;
+ const rows=payload.dias.map(({pedidos,ocorrencias})=>ocorrencias?pedidos/ocorrencias:null);
+ const max=Math.max(0,...rows);
+ const leaders=weekdayNames.filter((_,index)=>max>0&&rows[index]===max);
+ if(leaders.length){
+  peak.hidden=false;
+  peak.textContent=leaders.join(' e ')+' · '+weekdayNumber.format(max)+' pedidos em média';
+ }
+ rows.forEach((average,index)=>{
+  const row=document.createElement('li');
+  row.className='weekday-row'+(max>0&&average===max?' is-peak':'');
+  const name=document.createElement('span');
+  name.textContent=weekdayNames[index];
+  const track=document.createElement('span');
+  track.className='weekday-track';
+  track.setAttribute('aria-hidden','true');
+  const fill=document.createElement('span');
+  fill.className='weekday-fill';
+  fill.style.width=(max?100*(average??0)/max:0)+'%';
+  track.append(fill);
+  const number=document.createElement('strong');
+  number.textContent=average===null?'—':weekdayNumber.format(average);
+  row.append(name,track,number);
+  list.append(row);
+ });
+}
+async function loadWeekdayChart(force=false){
+ if(!lucraAuth)return;
+ const request=++weekdayRequest;
+ const period=weekdayPeriod.value;
+ const [,today]=selectedOrdersRange('today');
+ const current=today.slice(0,7);
+ weekdayMonth.max=current;
+ if(!weekdayMonth.value)weekdayMonth.value=current;
+ document.getElementById('weekdayMonthField').classList.toggle('hidden',period!=='specific');
+ const month=period==='all'?'':period==='specific'?weekdayMonth.value:period==='previous'?selectedOrdersRange('previous')[0].slice(0,7):current;
+ const label=month?performanceBarLabel('month',month):'Todo o histórico';
+ document.getElementById('weekdayTitle').textContent='Quais dias vendem mais?';
+ if(period!=='all'&&(!month||month>current)){
+  renderWeekdayChart(null,'Selecione o mês atual ou um mês anterior.');
+  return;
+ }
+ let saved=null;
+ renderWeekdayChart(null,label+' · Carregando…');
+ try{
+  const {data}=await lucraAuth.auth.getSession();
+  if(request!==weekdayRequest)return;
+  if(!data?.session?.access_token)throw Error('Sessão indisponível');
+  const key='lucra:weekday:v1:'+data.session.user.id+':'+(month||'all');
+  try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+  if(saved?.payload){
+   renderWeekdayChart(saved.payload,label+(saved.day===today&&!force?'':' · Atualizando…'));
+   if(!force&&saved.day===today)return;
+  }
+  const query=month?'?'+new URLSearchParams({mes:month}):'';
+  const response=await fetch(LUCRA_API+'/me/desempenho/dias-da-semana'+query,{
+   headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'
+  });
+  if(request!==weekdayRequest)return;
+  if(response.status===401||response.status===403){
+   saved=null;
+   try{localStorage.removeItem(key)}catch{}
+  }
+  if(!response.ok)throw Error('Consulta indisponível');
+  const payload=await response.json();
+  if(request!==weekdayRequest)return;
+  if(payload.dias?.length!==7)throw Error('Dados indisponíveis');
+  try{localStorage.setItem(key,JSON.stringify({day:today,payload}))}catch{}
+  const hasDays=payload.dias.some(row=>row.ocorrencias>0);
+  renderWeekdayChart(payload,label+(hasDays?' · Dias completos':' · Sem dias completos com dados'));
+ }catch{
+  if(request!==weekdayRequest)return;
+  renderWeekdayChart(saved?.payload??null,label+(saved?.payload?' · Dados salvos':' · Não foi possível carregar. Toque em Atualizar para tentar novamente.'));
+ }
+}
+weekdayPeriod.addEventListener('change',()=>loadWeekdayChart());
+weekdayMonth.addEventListener('change',()=>loadWeekdayChart());
 let fixedPerformanceRequest=0;
 async function loadFixedPerformanceCharts(force=false){
  if(!lucraAuth)return;
@@ -2089,6 +2195,7 @@ for(const id of ['performancePeriod','performanceStart','performanceEnd']){
 document.getElementById('refreshFinance').addEventListener('click',()=>{
  loadFinanceMonth(true);
  loadFixedPerformanceCharts(true);
+ loadWeekdayChart(true);
 });
 for(const state of fixedPerformanceCharts){
 const performanceBars=state.element.querySelector('.performance-chart-bars');
@@ -3428,6 +3535,8 @@ html.light .cost-warning {
                 financeRequest++;
                 financeSummary = null;
                 fixedPerformanceRequest++;
+                weekdayRequest++;
+                renderWeekdayChart(null,'');
                 for(const state of fixedPerformanceCharts){state.chart=null;state.selected=null;state.zoom=1;renderPerformanceChart(state)}
                 financeStatus = 'Aguardando consulta.';
                 renderFinanceTotals();
