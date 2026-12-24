@@ -425,6 +425,9 @@ html.light #finance .finance-overview-metrics .caption{color:#53606b}
 .performance-chart{margin-top:14px}
 .weekday-bars{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:12px}
 .weekday-row{display:grid;grid-template-columns:65px minmax(0,1fr) 39px;align-items:center;gap:9px;font-size:13px}
+.hours-row{width:100%;grid-template-columns:76px minmax(0,1fr) 48px;background:none;color:inherit;border:0;padding:5px 0;text-align:left;cursor:pointer}
+.hours-row:focus-visible{outline:2px solid var(--lucra-green)}
+.hours-row[aria-pressed="true"] strong{color:var(--lucra-green)}
 .weekday-row strong{text-align:right;font-variant-numeric:tabular-nums}
 .weekday-track{height:13px;background:#8882;border-radius:4px;overflow:hidden}
 .weekday-fill{display:block;height:100%;background:#138449;border-radius:inherit}
@@ -633,12 +636,20 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
  <h2 id="weekdayTitle">Quais dias vendem mais?</h2>
  <p class="note">Média de pedidos pagos por dia da semana</p>
  <div class="orders-filters">
-  <label class="field orders-sort">Período do gráfico<select id="weekdayPeriod"><option value="month">Este mês</option><option value="previous">Mês passado</option><option value="specific">Escolher mês</option><option value="all">Todo o histórico</option></select></label>
+  <label class="field orders-sort">Período dos dois gráficos<select id="weekdayPeriod"><option value="month">Este mês</option><option value="previous">Mês passado</option><option value="specific">Escolher mês</option><option value="all">Todo o histórico</option></select></label>
   <div id="weekdayMonthField" class="orders-dates hidden"><label class="field">Mês e ano<input type="month" id="weekdayMonth"></label></div>
  </div>
  <p id="weekdayStatus" class="note" role="status"></p>
  <p id="weekdayPeak" class="weekday-peak" hidden></p>
  <ul id="weekdayBars" class="weekday-bars"></ul>
+</section>
+<section class="card performance-chart weekday-chart" aria-labelledby="hoursTitle" data-finance-panel="result">
+ <h2 id="hoursTitle">Horários com mais vendas</h2>
+ <p class="note">Participação nos pedidos pagos pelo horário em que foram feitos, no horário de Brasília.</p>
+ <p id="hoursStatus" class="note"></p>
+ <p id="hoursPeak" class="weekday-peak" hidden></p>
+ <ul id="hoursBars" class="weekday-bars"></ul>
+ <p id="hoursDetail" class="note" aria-live="polite"></p>
 </section>
 <div class="card full hidden" data-finance-panel="expenses"><h2>Gastos com anúncios</h2><p class="sub">Informe o valor <strong>total acumulado</strong> no mês. Ao atualizar, o novo valor substitui o anterior.</p><div class="inline-editor"><label class="field">Total mensal (R$)<input id="adsCost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="saveAds" type="button">Salvar valor</button></div></div>
 <div class="card full hidden" data-finance-panel="expenses"><div class="card-head"><h2>Gastos fixos mensais</h2><span class="muted" style="font-size:12px">Repetem todo mês</span></div><p class="sub">Cadastre uma vez. Os valores passam a valer no mês escolhido e nos próximos; alterações futuras preservam os meses anteriores.</p><div id="fixedList"></div><div class="expense-form"><label class="field">Categoria<input id="fixedCategory" maxlength="70" placeholder="Ex.: Plataforma, aluguel"></label><label class="field">Valor mensal (R$)<input id="fixedValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addFixed" type="button">Adicionar</button></div><p class="note" id="fixedError" role="status"></p></div>
@@ -1882,7 +1893,53 @@ const weekdayNumber=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
 const weekdayPeriod=document.getElementById('weekdayPeriod');
 const weekdayMonth=document.getElementById('weekdayMonth');
 let weekdayRequest=0;
+const hoursLabels=['00h–04h','04h–08h','08h–12h','12h–16h','16h–20h','20h–00h'];
+const hoursPercent=new Intl.NumberFormat('pt-BR',{style:'percent',maximumFractionDigits:1});
+function renderHoursChart(counts,status){
+ const list=document.getElementById('hoursBars');
+ const peak=document.getElementById('hoursPeak');
+ const detail=document.getElementById('hoursDetail');
+ document.getElementById('hoursStatus').textContent=status;
+ list.replaceChildren();
+ peak.hidden=true;
+ detail.textContent='';
+ if(counts?.length!==6)return;
+ const total=counts.reduce((sum,count)=>sum+count,0);
+ const top=Math.max(...counts);
+ if(total){
+  const leaders=hoursLabels.filter((_,index)=>counts[index]===top);
+  peak.textContent=leaders.join(' e ')+' · '+hoursPercent.format(top/total)+' dos pedidos pagos'+(leaders.length>1?' em cada faixa':'');
+  peak.hidden=false;
+ }
+ for(const [index,count] of counts.entries()){
+  const item=document.createElement('li');
+  const row=document.createElement('button');
+  row.type='button';
+  row.className='weekday-row hours-row'+(top>0&&count===top?' is-peak':'');
+  row.setAttribute('aria-pressed','false');
+  const name=document.createElement('span');
+  name.textContent=hoursLabels[index];
+  const track=document.createElement('span');
+  track.className='weekday-track';
+  track.setAttribute('aria-hidden','true');
+  const fill=document.createElement('span');
+  fill.className='weekday-fill';
+  fill.style.width=(top?100*count/top:0)+'%';
+  track.append(fill);
+  const ratio=document.createElement('strong');
+  ratio.textContent=hoursPercent.format(total?count/total:0);
+  row.append(name,track,ratio);
+  row.addEventListener('click',()=>{
+   for(const button of list.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button===row));
+   detail.textContent=hoursLabels[index]+' · '+weekdayNumber.format(count)+(count===1?' pedido pago':' pedidos pagos');
+  });
+  item.append(row);
+  list.append(item);
+ }
+ if(!total)detail.textContent='Nenhum pedido pago no período.';
+}
 function renderWeekdayChart(payload,status){
+ renderHoursChart(payload?.horarios,status);
  const list=document.getElementById('weekdayBars');
  const peak=document.getElementById('weekdayPeak');
  document.getElementById('weekdayStatus').textContent=status;
@@ -1939,8 +1996,8 @@ async function loadWeekdayChart(force=false){
   const key='lucra:weekday:v1:'+data.session.user.id+':'+(month||'all');
   try{saved=JSON.parse(localStorage.getItem(key))}catch{}
   if(saved?.payload){
-   renderWeekdayChart(saved.payload,label+(saved.day===today&&!force?'':' · Atualizando…'));
-   if(!force&&saved.day===today)return;
+   renderWeekdayChart(saved.payload,label+(saved.day===today&&saved.payload.horarios&&!force?'':' · Atualizando…'));
+   if(!force&&saved.day===today&&saved.payload.horarios)return;
   }
   const query=month?'?'+new URLSearchParams({mes:month}):'';
   const response=await fetch(LUCRA_API+'/me/desempenho/dias-da-semana'+query,{
@@ -1954,7 +2011,7 @@ async function loadWeekdayChart(force=false){
   if(!response.ok)throw Error('Consulta indisponível');
   const payload=await response.json();
   if(request!==weekdayRequest)return;
-  if(payload.dias?.length!==7)throw Error('Dados indisponíveis');
+  if(payload.dias?.length!==7||payload.horarios?.length!==6)throw Error('Dados indisponíveis');
   try{localStorage.setItem(key,JSON.stringify({day:today,payload}))}catch{}
   const hasDays=payload.dias.some(row=>row.ocorrencias>0);
   renderWeekdayChart(payload,label+(hasDays?' · Dias completos':' · Sem dias completos com dados'));
