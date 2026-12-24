@@ -464,10 +464,17 @@ html.light #finance .finance-overview-metrics .caption{color:#53606b}
 .performance-chart-bar[aria-pressed="true"] .performance-chart-fill{opacity:1}
 .performance-chart-fill.negative{background:#fa7b7b}
 #finance .finance-profit .number{color:var(--lucra-green)}
+#overview{--dashboard-accent:var(--lucra-green);--dashboard-muted:#a3adb6;--dashboard-track:#292929}
+html.light #overview{--dashboard-accent:var(--lucra-green-ink);--dashboard-muted:#53606b;--dashboard-track:#e1e7e3}
+#overview .goal-progress{background:var(--dashboard-accent)}
+#overview .goal-track{background:var(--dashboard-track)}
+#overview .goal-percent,#overview .goal-daily-value,#overview .goal-head button,#overview #viewAllProducts,#overview .dashboard-profit .number.is-positive{color:var(--dashboard-accent)}
+#overview .goal-head button{border-color:var(--dashboard-track)}
+#overview .kpi .hint,#overview .goal-label,#overview .goal-bottom,#overview .goal-days{color:var(--dashboard-muted)}
+html.light #overview #dashboardPending{color:#b91c26}
 #overview .dashboard-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .dashboard-kpis .card{min-width:0}
 .dashboard-profit{grid-column:1/-1}
-.dashboard-profit .number.is-positive{color:var(--lucra-green)}
 #overview .dashboard-ranking{margin-top:14px}
 #overview #topProducts{max-height:none;overflow:visible}
 #overview #topProducts:not(.dashboard-expanded) .ranking-entry:nth-child(n+5){display:none}
