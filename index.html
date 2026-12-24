@@ -477,6 +477,10 @@ html.light #overview #dashboardPending{color:#b91c26}
 #overview .dashboard-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .dashboard-kpis .card{min-width:0}
 .dashboard-profit{grid-column:1/-1}
+.monthly-finance>.card+.card{margin-top:12px}
+#closingRefresh{margin-top:10px}
+#closingProfit.is-positive{color:var(--lucra-green)}
+html.light #closingProfit.is-positive{color:var(--lucra-green-ink)}
 #overview .dashboard-ranking{margin-top:14px}
 #overview #topProducts{max-height:none;overflow:visible}
 #overview #topProducts:not(.dashboard-expanded) .ranking-entry:nth-child(n+5){display:none}
@@ -631,7 +635,7 @@ html.light .app .performance-chart-fill:not(.negative){background:linear-gradien
 </div></div>
 <div id="lucraApp">
 <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true"><symbol id="ico-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="ico-products" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="M3 7v10l9 5 9-5V7M12 12v10"/></symbol><symbol id="ico-orders" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/><path d="M2 3h2l3 13h12l3-10H5"/></symbol><symbol id="ico-finance" viewBox="0 0 24 24"><path d="M16 7.5C15 6.5 13.5 6 12 6c-2.5 0-4 1.2-4 3 0 4.5 8 1.5 8 6 0 1.8-1.5 3-4 3-1.7 0-3.2-.5-4.2-1.5M12 3v18"/></symbol><symbol id="ico-settings" viewBox="0 0 24 24"><path d="M10.3 2h3.4l.6 2.4 1.8.8 2.1-1.3 2.4 2.4-1.3 2.1.8 1.8 2.4.6v3.4l-2.4.6-.8 1.8 1.3 2.1-2.4 2.4-2.1-1.3-1.8.8-.6 2.4h-3.4l-.6-2.4-1.8-.8-2.1 1.3-2.4-2.4 1.3-2.1-.8-1.8L2 13.7v-3.4l2.4-.6.8-1.8-1.3-2.1 2.4-2.4 2.1 1.3 1.8-.8L10.3 2Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="ico-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="ico-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="ico-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol><symbol id="ico-people" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M20 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/><circle cx="10" cy="7" r="4"/></symbol><symbol id="ico-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol><symbol id="ico-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/></symbol><symbol id="ico-truck" viewBox="0 0 24 24"><path d="M3 5h11v12H3zM14 9h4l4 4v4h-8"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></symbol><symbol id="ico-tag" viewBox="0 0 24 24"><path d="M20 3H12L3 12l9 9 9-9V4a1 1 0 0 0-1-1Z"/><circle cx="16.5" cy="7.5" r="1"/></symbol><symbol id="ico-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol><symbol id="ico-warehouse" viewBox="0 0 24 24"><path d="m3 10 9-6 9 6v11H3zM7 21v-8h10v8M7 17h10"/></symbol><symbol id="ico-bars" viewBox="0 0 24 24"><path d="M5 20v-5M10 20V9M15 20V5M20 20V2"/></symbol><symbol id="ico-coins" viewBox="0 0 24 24"><ellipse cx="9" cy="6" rx="6" ry="3"/><path d="M3 6v4c0 1.7 2.7 3 6 3s6-1.3 6-3V6M3 10v4c0 1.7 2.7 3 6 3M3 14v4c0 1.7 2.7 3 6 3"/><ellipse cx="18" cy="13" rx="4" ry="2"/><path d="M14 13v6c0 1.1 1.8 2 4 2s4-.9 4-2v-6"/></symbol><symbol id="ico-trend" viewBox="0 0 24 24"><path d="m3 18 6-6 4 4 8-9M15 7h6v6"/></symbol><symbol id="ico-wallet" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18M21 12h-5a2 2 0 0 0 0 4h5"/></symbol><symbol id="ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="ico-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M7 3v4M17 3v4"/></symbol><symbol id="ico-exit" viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></symbol><symbol id="ico-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol></svg>
-<div class="app"><button id="menuBackdrop" class="drawer-backdrop" type="button" tabindex="-1" aria-label="Fechar menu" aria-hidden="true"></button><aside class="sidebar" id="lucraSidebar"><div class="sidebar-head"><div class="logo"><span class="lucra-brand-mark"><img src="./lucra-logo-v1.png" alt="Lucra." width="2172" height="724"></span></div><button type="button" class="drawer-close" id="drawerClose" aria-label="Fechar menu"><svg class="nav-icon" aria-hidden="true"><use href="#ico-close"/></svg></button></div><nav class="nav" id="desktopNav" aria-label="Menu principal"><button type="button" data-page="overview" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-home"/></svg><span>Dashboard</span></button><button type="button" data-page="finance" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-trend"/></svg><span>Desempenho</span></button><button type="button" data-page="orders" class="nav-root active" aria-current="page"><svg class="nav-icon" aria-hidden="true"><use href="#ico-orders"/></svg><span>Pedidos</span></button><button type="button" data-page="clients" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-people"/></svg><span>Clientes</span></button><button type="button" data-page="products" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-products"/></svg><span>Produtos</span></button><button type="button" data-page="regions" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-pin"/></svg><span>Regiões</span></button><button type="button" data-page="payments" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-card"/></svg><span>Pagamentos</span></button><button type="button" data-page="settings" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-settings"/></svg><span>Configurações</span></button></nav></aside>
+<div class="app"><button id="menuBackdrop" class="drawer-backdrop" type="button" tabindex="-1" aria-label="Fechar menu" aria-hidden="true"></button><aside class="sidebar" id="lucraSidebar"><div class="sidebar-head"><div class="logo"><span class="lucra-brand-mark"><img src="./lucra-logo-v1.png" alt="Lucra." width="2172" height="724"></span></div><button type="button" class="drawer-close" id="drawerClose" aria-label="Fechar menu"><svg class="nav-icon" aria-hidden="true"><use href="#ico-close"/></svg></button></div><nav class="nav" id="desktopNav" aria-label="Menu principal"><button type="button" data-page="overview" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-home"/></svg><span>Dashboard</span></button><button type="button" data-page="finance" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-trend"/></svg><span>Desempenho</span></button><button type="button" data-page="orders" class="nav-root active" aria-current="page"><svg class="nav-icon" aria-hidden="true"><use href="#ico-orders"/></svg><span>Pedidos</span></button><button type="button" data-page="clients" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-people"/></svg><span>Clientes</span></button><button type="button" data-page="products" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-products"/></svg><span>Produtos</span></button><button type="button" data-page="regions" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-pin"/></svg><span>Regiões</span></button><button type="button" data-page="payments" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-card"/></svg><span>Pagamentos</span></button><button type="button" data-page="expenses" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-wallet"/></svg><span>Despesas</span></button><button type="button" data-page="closing" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-calendar"/></svg><span>Fechamento mensal</span></button><button type="button" data-page="settings" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-settings"/></svg><span>Configurações</span></button></nav></aside>
 <main class="main"><button type="button" class="header-menu" id="mobileMenuBtn" aria-controls="lucraSidebar" aria-expanded="false" aria-label="Abrir menu"><svg class="nav-icon" aria-hidden="true"><use href="#ico-menu"/></svg></button><div class="top"><div class="page-heading"><div><h1 id="heading" tabindex="-1">Pedidos</h1><p class="muted" id="description">Consulte os pedidos da sua loja.</p></div><button type="button" id="refreshOrders" class="page-refresh" aria-label="Atualizar pedidos" title="Atualizar pedidos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button><button type="button" id="refreshClients" class="page-refresh hidden" aria-label="Atualizar clientes" title="Atualizar clientes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button><button type="button" id="refreshRegions" class="page-refresh hidden" aria-label="Atualizar regiões" title="Atualizar regiões"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button><button type="button" id="refreshPayments" class="page-refresh hidden" aria-label="Atualizar pagamentos" title="Atualizar pagamentos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button><button type="button" id="catalogRefresh" class="page-refresh hidden" aria-label="Atualizar produtos" title="Atualizar produtos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button><button type="button" id="refreshFinance" class="page-refresh hidden" aria-label="Atualizar desempenho" title="Atualizar desempenho"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button></div><div class="controls"><div id="period" class="quick-period" role="group" aria-label="Período" data-value="mes_atual"><button type="button" data-period="mes_atual" aria-pressed="true">Mês</button><button type="button" data-period="semana_atual" aria-pressed="false">Semana</button><button type="button" data-period="hoje" aria-pressed="false">Hoje</button></div></div></div>
 <section id="overview" class="hidden">
 <span id="goalHomeAnchor" hidden></span><article class="card goal-card" title="Meta do mês atual. Salva neste navegador."><div class="goal-head"><h2>Faturamento do mês</h2><button id="goalEditBtn" type="button">Editar meta</button></div><div class="kpi"><div class="number" id="revenue">—</div><div class="hint"></div></div><div class="goal-main"><div><span class="goal-label" id="goalLabel">Faltam para atingir a meta</span><span class="goal-amount" id="goalAmount">—</span></div><span class="goal-percent" id="goalPercent">—</span></div><div class="goal-track"><div class="goal-progress" id="goalProgress"></div></div><div class="goal-bottom"><span id="goalEarned">—</span></div><div class="goal-daily"><span class="goal-days" id="goalDays">Meta diária</span><strong class="goal-daily-value" id="goalRemaining">—</strong></div><div class="goal-edit hidden" id="goalEditor"><label class="field">Meta mensal (R$)<input id="goalInput" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Ex.: 10000"></label><button id="goalSave" type="button">Salvar meta</button></div> </article>
@@ -663,7 +667,7 @@ html.light .app .performance-chart-fill:not(.negative){background:linear-gradien
 <p id="ordersPendingNotice" class="hidden"><span id="ordersPendingCount"></span> · <button type="button" id="pendingOrdersToggle" aria-pressed="false">Ver pedidos →</button></p><div class="card" id="ordersPanel"><div class="order-header-top"><div><h2>Lista de pedidos</h2><p class="sub">Toque em um pedido para consultar seus detalhes.</p></div><span class="muted" style="font-size:12px">Aguardando conexão</span></div><label class="field order-search-label">Buscar pedido ou cliente<input id="ordersSearch" placeholder="Número do pedido ou nome do cliente" autocomplete="off"></label><div id="ordersList" class="orders-list"></div></div><div id="salesAnalytics" class="card hidden"><div class="card-head"><h2 id="salesAnalyticsTitle"></h2><select class="select" id="salesSort" aria-label="Ordenar ranking"><option value="pedidos">Mais pedidos</option><option value="receita">Maior faturamento</option><option value="menos">Menos pedidos</option><option value="lucro">Maior lucro estimado</option></select></div><div id="salesAnalyticsBody" aria-live="polite"></div></div>
 </section>
 <section id="finance" class="hidden">
-<input type="month" id="financeMonth" hidden>
+
 <div class="card finance-period"><div class="orders-filters">
  <label class="field orders-sort">Período<select id="performancePeriod"><option value="month">Este mês</option><option value="week">Esta semana</option><option value="today">Hoje</option><option value="custom">Personalizado</option></select></label>
  <div class="orders-dates hidden" id="performanceDates"><label class="field">De<input id="performanceStart" type="date"></label><label class="field">Até<input id="performanceEnd" type="date"></label></div>
@@ -735,10 +739,20 @@ html.light .app .performance-chart-fill:not(.negative){background:linear-gradien
  <ul id="hoursBars" class="weekday-bars"></ul>
  <p id="hoursDetail" class="note" aria-live="polite"></p>
 </section>
-<div class="card full hidden" data-finance-panel="expenses"><h2>Gastos com anúncios</h2><p class="sub">Informe o valor <strong>total acumulado</strong> no mês. Ao atualizar, o novo valor substitui o anterior.</p><div class="inline-editor"><label class="field">Total mensal (R$)<input id="adsCost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="saveAds" type="button">Salvar valor</button></div></div>
-<div class="card full hidden" data-finance-panel="expenses"><div class="card-head"><h2>Gastos fixos mensais</h2><span class="muted" style="font-size:12px">Repetem todo mês</span></div><p class="sub">Cadastre uma vez. Os valores passam a valer no mês escolhido e nos próximos; alterações futuras preservam os meses anteriores.</p><div id="fixedList"></div><div class="expense-form"><label class="field">Categoria<input id="fixedCategory" maxlength="70" placeholder="Ex.: Plataforma, aluguel"></label><label class="field">Valor mensal (R$)<input id="fixedValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addFixed" type="button">Adicionar</button></div><p class="note" id="fixedError" role="status"></p></div>
-<div class="card full hidden" data-finance-panel="expenses"><div class="card-head"><h2>Outras despesas</h2><span class="muted" style="font-size:12px">Categorias livres</span></div><p class="sub">Crie categorias com qualquer nome. Você poderá editar ou excluir os valores do mês.</p><div class="expense-list" id="expenseList"></div><div class="expense-form"><label class="field">Categoria<input id="expenseCategory" maxlength="70" placeholder="Ex.: Embalagens, aluguel, aplicativos"></label><label class="field">Valor mensal (R$)<input id="expenseValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addExpense" type="button">Adicionar</button></div><p class="note" id="expenseError" role="status"></p></div>
 <div class="hidden" id="financeGoalPanel" data-finance-panel="goals"></div><div class="card hidden" data-finance-panel="history"><h2>Histórico mensal</h2><p class="sub">Meses já consultados neste navegador. Selecione outro mês acima e atualize para incluí-lo.</p><div id="financeHistory"></div></div>
+</section>
+<section id="expenses" class="hidden monthly-finance">
+ <div class="card"><label class="field">Mês de referência<input type="month" id="financeMonth" required></label></div>
+ <div class="card full"><h2>Gastos com anúncios</h2><p class="sub">Informe o valor <strong>total acumulado</strong> no mês. Ao atualizar, o novo valor substitui o anterior.</p><div class="inline-editor"><label class="field">Total mensal (R$)<input id="adsCost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="saveAds" type="button">Salvar valor</button></div></div>
+<div class="card full"><div class="card-head"><h2>Gastos fixos mensais</h2><span class="muted" style="font-size:12px">Repetem todo mês</span></div><p class="sub">Cadastre uma vez. Os valores passam a valer no mês escolhido e nos próximos; alterações futuras preservam os meses anteriores.</p><div id="fixedList"></div><div class="expense-form"><label class="field">Categoria<input id="fixedCategory" maxlength="70" placeholder="Ex.: Plataforma, aluguel"></label><label class="field">Valor mensal (R$)<input id="fixedValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addFixed" type="button">Adicionar</button></div><p class="note" id="fixedError" role="status"></p></div>
+<div class="card full"><div class="card-head"><h2>Outras despesas</h2><span class="muted" style="font-size:12px">Categorias livres</span></div><p class="sub">Crie categorias com qualquer nome. Você poderá editar ou excluir os valores do mês.</p><div class="expense-list" id="expenseList"></div><div class="expense-form"><label class="field">Categoria<input id="expenseCategory" maxlength="70" placeholder="Ex.: Embalagens, aluguel, aplicativos"></label><label class="field">Valor mensal (R$)<input id="expenseValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label><button class="primary" id="addExpense" type="button">Adicionar</button></div><p class="note" id="expenseError" role="status"></p></div>
+
+ <p class="note">Os lançamentos ficam salvos neste navegador.</p>
+</section>
+<section id="closing" class="hidden monthly-finance">
+ <div class="card"><label class="field">Mês de referência<input type="month" id="closingMonth" required></label><button type="button" class="action" id="closingRefresh">Atualizar dados</button><p class="note" id="closingStatus" role="status"></p></div>
+ <article class="card"><h2>Receitas e despesas</h2><div id="closingBreakdown"></div><p class="note" id="closingCoverage"></p></article>
+ <article class="card kpi finance-profit"><div class="caption">Lucro estimado após despesas lançadas</div><div class="number" id="closingProfit">—</div><p class="note" id="closingNote"></p></article>
 </section>
 <section id="clients" class="hidden">
  <div class="card">
@@ -913,7 +927,7 @@ function renderProducts(){const sort=document.getElementById('productSort').valu
 function renderStockTotals(){const cost=products.reduce((sum,p)=>sum+p.stock*p.cost,0);const sales=products.reduce((sum,p)=>sum+p.stock*p.price,0);document.getElementById('stockCostTotal').textContent=money(cost);document.getElementById('stockSalesTotal').textContent=money(sales)}
 renderTopProducts();renderProducts();renderStockTotals();document.getElementById('productSort').addEventListener('change',renderProducts);
 const barData=[25,45,35,70,55,90,65];document.getElementById('bars').innerHTML=barData.map((n,i)=>`<div class="barcol"><div class="bar" style="height:${n}%"></div><span>${['S','T','Q','Q','S','S','D'][i]}</span></div>`).join('');
-const titles={payments:['Pagamentos','Acompanhe recebimentos e taxas por forma de pagamento.'],regions:['Regiões','Veja de onde vêm os pedidos da sua loja.'],clients:['Clientes','Consulte o histórico de compras dos seus clientes.'],overview:['Dashboard','Resumo da loja no mês atual.'],products:['Produtos','Consulte seus produtos e acompanhe o estoque.'],orders:['Pedidos','Consulte os pedidos da sua loja.'],finance:['Desempenho','Acompanhe os resultados das vendas por período.'],settings:['Configurações','Gerencie sua conta.']};
+const titles={payments:['Pagamentos','Acompanhe recebimentos e taxas por forma de pagamento.'],regions:['Regiões','Veja de onde vêm os pedidos da sua loja.'],clients:['Clientes','Consulte o histórico de compras dos seus clientes.'],overview:['Dashboard','Resumo da loja no mês atual.'],products:['Produtos','Consulte seus produtos e acompanhe o estoque.'],orders:['Pedidos','Consulte os pedidos da sua loja.'],finance:['Desempenho','Acompanhe os resultados das vendas por período.'],expenses:['Despesas','Registre os gastos da loja por mês.'],closing:['Fechamento mensal','Confira o resultado do mês após as despesas lançadas.'],settings:['Configurações','Gerencie sua conta.']};
 
 function syncDrawerState(){
     const open=document.body.classList.contains('menu-open');
@@ -987,7 +1001,7 @@ const subpageTitles={
  products:{catalog:['Catálogo','Consulte os produtos da sua loja.'],stock:['Estoque','Acompanhe os itens disponíveis.'],performance:['Desempenho','Analise as vendas por produto e variação.']},
  finance:{result:['Resultado financeiro','Acompanhe custos e resultados por mês.'],expenses:['Despesas','Gerencie as despesas da loja.'],goals:['Metas','Acompanhe a meta de faturamento do mês atual.'],history:['Histórico financeiro','Consulte os meses anteriores.']}
 };
-const lucraPages = ['overview','orders','clients','products','regions','payments','finance','settings'];
+const lucraPages = ['overview','orders','clients','products','regions','payments','finance','expenses','closing','settings'];
 let loadProductPage = () => {};
 let loadDashboardPage = () => {};
 function navigate(page, remember=true){
@@ -1025,6 +1039,8 @@ function navigate(page, remember=true){
     if(page==='payments')loadPayments();
     if(page==='products')loadProductPage();
     if(page==='finance'){loadFinanceMonth();loadFixedPerformanceCharts();loadWeekdayChart()}
+    if(page==='expenses')renderFinance();
+    if(page==='closing')loadClosing();
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
 document.querySelectorAll('[data-finance-tab]').forEach(button=>button.addEventListener('click',()=>setFinanceTab(button.dataset.financeTab)));
@@ -1901,6 +1917,12 @@ const financeMonth=document.getElementById('financeMonth');
 financeMonth.max=orderMonth.options[0].value;
 financeMonth.value=financeMonth.max;
 let financeSummary=null;
+const closingMonth=document.getElementById('closingMonth');
+closingMonth.max=financeMonth.max;
+closingMonth.value=financeMonth.value;
+let closingRequest=0;
+let closingSummary=null;
+let closingStatus='';
 let financeRequest=0;
 let financeStatus='Aguardando consulta.';
 
@@ -2367,6 +2389,82 @@ function renderFinanceTotals(){
 const finKey='lucra_finance_v05';let financeData={};try{financeData=JSON.parse(localStorage.getItem(finKey)||'{}')||{}}catch(e){financeData={}}
 const fixedKey='lucra_fixed_v06';let fixedData=[];try{fixedData=JSON.parse(localStorage.getItem(fixedKey)||'[]')||[]}catch(e){fixedData=[]}
 const validMoney=v=>v!==''&&Number.isFinite(Number(v))&&Number(v)>=0;
+function renderClosing(){
+ const month=closingMonth.value;
+ const summary=closingSummary;
+ const expenses=financeData[month];
+ const ads=expenses?.ads??null;
+ const fixed=activeFixed(month).reduce((sum,item)=>sum+Math.round(Number(item.version.amount)*100),0)/100;
+ const other=(expenses?.expenses??[]).reduce((sum,item)=>sum+Math.round(Number(item.amount)*100),0)/100;
+ const result=summary?.lucro_estimado??(summary?.quantidade_pedidos===0?0:null);
+ const net=result===null?null:(Math.round(result*100)-Math.round((ads??0)*100)-Math.round(fixed*100)-Math.round(other*100))/100;
+ const rows=[
+  ['Faturamento',summary?.faturamento],
+  ['Resultado estimado dos pedidos',result],
+  ['Anúncios',ads],
+  ['Gastos fixos',fixed],
+  ['Outras despesas',other]
+ ];
+ document.getElementById('closingBreakdown').innerHTML=rows.map(([name,value])=>analyticsLine(name,value==null?'—':money(value))).join('');
+ document.getElementById('closingStatus').textContent=closingStatus;
+ document.getElementById('closingCoverage').textContent=summary?.quantidade_pedidos?coverageLabel(summary):'';
+ document.getElementById('closingProfit').textContent=net===null?'—':money(net);
+ document.getElementById('closingProfit').classList.toggle('is-positive',net!==null&&net>0);
+ document.getElementById('closingNote').textContent=summary
+  ? [month===closingMonth.max?'Mês em andamento.':'',ads===null?'Anúncios ainda sem valor lançado.':'',summary.pedidos_pendentes?'Resultado parcial.':''].filter(Boolean).join(' ') : '';
+}
+async function loadClosing(force=false){
+ if(!lucraAuth)return;
+ const request=++closingRequest;
+ const month=closingMonth.value;
+ const refresh=document.getElementById('closingRefresh');
+ closingSummary=null;
+ closingStatus='Consultando pedidos do mês…';
+ if(!month||month>closingMonth.max){
+  refresh.disabled=false;
+  closingStatus='Selecione o mês atual ou um mês anterior.';
+  renderClosing();
+  return;
+ }
+ refresh.disabled=true;
+ renderClosing();
+ try{
+  const {data}=await lucraAuth.auth.getSession();
+  if(request!==closingRequest)return;
+  const session=data?.session;
+  if(!session?.access_token)throw Error('Sessão indisponível');
+  const key='lucra:closing:v1:'+session.user.id+':'+month;
+  try{closingSummary=JSON.parse(localStorage.getItem(key)||localStorage.getItem(financeSnapshotKey(session.user.id,month)))}catch{}
+  if(closingSummary){
+   const date=new Date(closingSummary.updatedAt);
+   closingStatus='Dados salvos de '+date.toLocaleString('pt-BR');
+   if(!force&&goalCalendar(date).dateKey===goalCalendar().dateKey)return;
+   renderClosing();
+  }
+  const response=await fetch(LUCRA_API+'/me/pedidos?'+new URLSearchParams({mes:month}),{
+   headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'
+  });
+  if(request!==closingRequest)return;
+  if(response.status===401||response.status===403){
+   closingSummary=null;
+   try{localStorage.removeItem(key)}catch{}
+  }
+  if(!response.ok)throw Error('Consulta indisponível');
+  const summary=await response.json();
+  if(request!==closingRequest)return;
+  if(!Number.isFinite(summary.faturamento))throw Error('Dados indisponíveis');
+  closingSummary={faturamento:summary.faturamento,lucro_estimado:summary.lucro_estimado,
+   quantidade_pedidos:summary.quantidade_pedidos,pedidos_calculados:summary.pedidos_calculados,
+   pedidos_pendentes:summary.pedidos_pendentes,frete_estimado_por_checkout:summary.frete_estimado_por_checkout,updatedAt:Date.now()};
+  try{localStorage.setItem(key,JSON.stringify(closingSummary))}catch{}
+  closingStatus='Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+ }catch{
+  if(request!==closingRequest)return;
+  closingStatus=closingSummary?'Não foi possível atualizar. Exibindo os últimos dados salvos.':'Não foi possível carregar. Toque em Atualizar dados para tentar novamente.';
+ }finally{
+  if(request===closingRequest){refresh.disabled=false;renderClosing()}
+ }
+}
 function currentFinance(){const m=financeMonth.value;if(!financeData[m])financeData[m]={ads:null,products:null,expenses:[]};if(!Array.isArray(financeData[m].expenses))financeData[m].expenses=[];return financeData[m]}
 function persistFinance(){try{localStorage.setItem(finKey,JSON.stringify(financeData))}catch(e){alert('Não foi possível salvar os dados neste navegador.')}}
 function persistFixed(){try{localStorage.setItem(fixedKey,JSON.stringify(fixedData))}catch(e){alert('Não foi possível salvar os dados neste navegador.')}}
@@ -2388,7 +2486,16 @@ else{const c=prompt('Categoria:',item.category);if(c===null)return;if(!c.trim())
 persistFixed();renderFinance()});
 document.getElementById('addExpense').addEventListener('click',()=>{const c=document.getElementById('expenseCategory').value.trim(),v=document.getElementById('expenseValue').value,err=document.getElementById('expenseError');if(!c||!validMoney(v)){err.textContent='Informe uma categoria e um valor válido.';return}currentFinance().expenses.push({category:c,amount:Number(v)});persistFinance();document.getElementById('expenseCategory').value='';document.getElementById('expenseValue').value='';err.textContent='';renderFinance()});
 document.getElementById('expenseList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=currentFinance();if(b.dataset.remove!==undefined){f.expenses.splice(Number(b.dataset.remove),1);persistFinance();renderFinance()}else if(b.dataset.edit!==undefined){const item=f.expenses[Number(b.dataset.edit)];const name=prompt('Categoria:',item.category);if(name===null)return;const trimmed=name.trim();if(!trimmed){alert('A categoria não pode ficar vazia.');return}const amount=prompt('Valor mensal (R$):',String(item.amount));if(amount===null)return;const normalized=amount.trim().replace(',','.');if(!validMoney(normalized)){alert('Informe um valor válido.');return}item.category=trimmed;item.amount=Number(normalized);persistFinance();renderFinance()}});
-financeMonth.addEventListener('change',()=>{renderFinance();loadFinanceMonth()});
+financeMonth.addEventListener('change',()=>{
+ if(!financeMonth.value||financeMonth.value>financeMonth.max){financeMonth.reportValidity();financeMonth.value=closingMonth.value;return}
+ closingMonth.value=financeMonth.value;
+ renderFinance();
+});
+closingMonth.addEventListener('change',()=>{
+ if(closingMonth.value&&closingMonth.value<=closingMonth.max)financeMonth.value=closingMonth.value;
+ loadClosing();
+});
+document.getElementById('closingRefresh').addEventListener('click',()=>loadClosing(true));
 for(const id of ['performancePeriod','performanceStart','performanceEnd']){
  document.getElementById(id).addEventListener('change',()=>loadFinanceMonth());
 }
@@ -3738,6 +3845,11 @@ html.light .cost-warning {
                 document.getElementById("clientList").replaceChildren();
                 clearRealOrders(event === 'SIGNED_OUT' || dashboardUser != null);
                 financeRequest++;
+                closingRequest++;
+                closingSummary=null;
+                closingStatus='';
+                document.getElementById('closingRefresh').disabled=false;
+                renderClosing();
                 financeSummary = null;
                 fixedPerformanceRequest++;
                 weekdayRequest++;
