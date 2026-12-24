@@ -361,7 +361,7 @@ html.light .quick-period button[aria-pressed="true"]{background:#e0f3e9;color:#1
 }
 </style>
 <style>
-.app .mobile-nav,.app .top .controls,#ordersMetrics,#salesAnalytics,#settings>.card~.card{display:none!important}
+.app .mobile-nav,.app .top .controls,#ordersMetrics,#salesAnalytics{display:none!important}
 :root{--lucra-green:#32ed5c;--lucra-green-ink:#086c28;--lucra-green-wash:#102718}
 html:not(.light),html:not(.light) body,html:not(.light) .auth-screen{background:#000}
 html:not(.light) .app .card,html:not(.light) .auth-box{background:#0b0b0b;border-color:#292929}
@@ -472,6 +472,8 @@ html.light #overview{--dashboard-accent:var(--lucra-green-ink);--dashboard-muted
 #overview .goal-head button{border-color:var(--dashboard-track)}
 #overview .kpi .hint,#overview .goal-label,#overview .goal-bottom,#overview .goal-days{color:var(--dashboard-muted)}
 html.light #overview #dashboardPending{color:#b91c26}
+#settings>.card+.card{margin-top:12px}
+.settings-account-actions{display:flex;flex-wrap:wrap;gap:8px}
 #overview .dashboard-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .dashboard-kpis .card{min-width:0}
 .dashboard-profit{grid-column:1/-1}
@@ -746,7 +748,11 @@ html.light .order-values [data-order-result].order-pending{color:#b91c26}
   <div class="orders-list" id="paymentList"></div>
  </div>
 </section>
-<section id="settings" class="hidden"><div class="card"><h2>Sua conta</h2><p class="sub" id="accountEmail">Conta autenticada</p><button type="button" class="action" data-signout>Sair da conta</button></div><div class="card"><h2>Integrações</h2><p class="sub">Nuvemshop • backend de testes configurado separadamente</p><p class="note">A aba Pedidos consulta a API autenticada. Visão geral, produtos e financeiro ainda usam dados demonstrativos ou armazenados neste navegador.</p></div><div class="card full"><h2>Aparência</h2><button class="action" id="themeBtn" type="button">☼ Tema claro</button></div><div class="card full"><h2>Sobre o LUCRA</h2><p class="note">Versão 0.9 • pedidos reais via Nuvemshop com autorização por usuário. Outras abas ainda demonstrativas.</p></div></section>
+<section id="settings" class="hidden">
+ <article class="card"><h2>Loja e sincronização</h2><p class="sub" id="settingsStore">Nuvemshop</p><p class="note" role="status" id="settingsSyncStatus">Aguardando sincronização.</p><button type="button" class="action" id="settingsSync">Sincronizar agora</button></article>
+ <article class="card"><h2>Aparência</h2><label class="field">Tema<select id="settingsTheme"><option value="dark">Escuro</option><option value="light">Claro</option><option value="system">Seguir o sistema</option></select></label></article>
+ <article class="card"><h2>Sua conta</h2><p class="sub" id="accountEmail">Conta autenticada</p><div class="settings-account-actions"><button type="button" class="action" id="settingsReset">Redefinir senha</button><button type="button" class="action" data-signout>Sair da conta</button></div><p class="note" id="settingsPasswordStatus" role="status"></p></article>
+</section>
 </main></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
@@ -762,21 +768,24 @@ const authSubmit=document.getElementById('authSubmit');
 function authNotice(msg,error=false){authMessage.textContent=msg;authMessage.classList.toggle('error',error)}
 function setAuthMode(mode){
  authMode=mode;authNotice('');
- document.getElementById('authTitle').textContent=mode==='login'?'Entrar na sua conta':mode==='register'?'Criar sua conta':'Recuperar senha';
- document.getElementById('authIntro').textContent=mode==='login'?'Acesse seu painel com segurança.':mode==='register'?'Cadastre-se com seu e-mail para começar.':'Enviaremos um link de recuperação para seu e-mail.';
+ const recovering=mode==='recovery';
+ document.getElementById('authEmail').readOnly=recovering;
+ document.getElementById('authTitle').textContent=mode==='login'?'Entrar na sua conta':mode==='register'?'Criar sua conta':recovering?'Definir nova senha':'Recuperar senha';
+ document.getElementById('authIntro').textContent=mode==='login'?'Acesse seu painel com segurança.':mode==='register'?'Cadastre-se com seu e-mail para começar.':recovering?'Digite sua nova senha.':'Enviaremos um link de recuperação para seu e-mail.';
  document.getElementById('authPasswordRow').classList.toggle('hidden',mode==='reset');
  document.getElementById('authPassword').required=mode!=='reset';
- document.getElementById('authPassword').autocomplete=mode==='register'?'new-password':'current-password';
- authSubmit.textContent=mode==='login'?'Entrar':mode==='register'?'Criar conta':'Enviar link';
- document.getElementById('authLogin').classList.toggle('hidden',mode==='login');
- document.getElementById('authRegister').classList.toggle('hidden',mode==='register');
- document.getElementById('authReset').classList.toggle('hidden',mode==='reset');
+ document.getElementById('authPassword').autocomplete=mode==='register'||recovering?'new-password':'current-password';
+ authSubmit.textContent=mode==='login'?'Entrar':mode==='register'?'Criar conta':recovering?'Salvar nova senha':'Enviar link';
+ document.getElementById('authLogin').classList.toggle('hidden',recovering||mode==='login');
+ document.getElementById('authRegister').classList.toggle('hidden',recovering||mode==='register');
+ document.getElementById('authReset').classList.toggle('hidden',recovering||mode==='reset');
 }
 document.getElementById('authLogin').addEventListener('click',()=>setAuthMode('login'));
 document.getElementById('authRegister').addEventListener('click',()=>setAuthMode('register'));
 document.getElementById('authReset').addEventListener('click',()=>setAuthMode('reset'));
 function showAuthenticated(session){
- document.body.classList.toggle('auth-ready',!!session);
+ document.body.classList.toggle('auth-ready',!!session&&authMode!=='recovery');
+ if(!session)document.getElementById('settingsPasswordStatus').textContent='';
  if(!session)closeLucraMenu(false);
  document.getElementById('accountEmail').textContent=session?.user?.email||'Conta autenticada';
 }
@@ -784,7 +793,15 @@ const configured=SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_')&&!!windo
 if(!configured){document.getElementById('authSetup').classList.remove('hidden');authSubmit.disabled=true;authNotice('Configure a chave pública para habilitar o login.',true)}
 else{
  lucraAuth=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- lucraAuth.auth.onAuthStateChange((_event,session)=>showAuthenticated(session));
+ lucraAuth.auth.onAuthStateChange((event,session)=>{
+  if(event==='PASSWORD_RECOVERY'&&session){
+   setAuthMode('recovery');
+   const email=document.getElementById('authEmail');
+   email.value=session.user.email||'';
+   document.getElementById('authPassword').value='';
+  }
+  showAuthenticated(session);
+ });
  lucraAuth.auth.getSession().then(({data,error})=>{if(error)authNotice('Não foi possível recuperar a sessão.',true);showAuthenticated(data?.session||null)}).catch(()=>authNotice('Falha ao conectar ao Supabase.',true));
 }
 authForm.addEventListener('submit',async e=>{
@@ -801,6 +818,13 @@ authForm.addEventListener('submit',async e=>{
    const {data,error}=await lucraAuth.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
    if(error)throw error;
    authNotice(data?.session?'Conta criada e acesso liberado.':'Cadastro recebido! Confira seu e-mail e confirme a conta antes de entrar.');
+  }else if(authMode==='recovery'){
+   const {data,error}=await lucraAuth.auth.updateUser({password});
+   if(error)throw error;
+   document.getElementById('authPassword').value='';
+   setAuthMode('login');
+   showAuthenticated(data?.user?{user:data.user}:null);
+   document.getElementById('settingsPasswordStatus').textContent='Senha atualizada.';
   }else{
    const {error}=await lucraAuth.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
    if(error)throw error;
@@ -808,6 +832,23 @@ authForm.addEventListener('submit',async e=>{
   }
  }catch(err){authNotice(err?.message||'Não foi possível concluir a solicitação.',true)}
  finally{authSubmit.disabled=false}
+});
+document.getElementById('settingsReset').addEventListener('click',async event=>{
+ if(!lucraAuth)return;
+ const button=event.currentTarget;
+ const status=document.getElementById('settingsPasswordStatus');
+ button.disabled=true;
+ status.textContent='Solicitando link…';
+ try{
+  const {data}=await lucraAuth.auth.getSession();
+  const email=data?.session?.user?.email;
+  if(!email)throw Error();
+  const {error}=await lucraAuth.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'?aba=settings'});
+  if(error)throw error;
+  status.textContent='Link enviado ao e-mail da conta.';
+ }catch{
+  status.textContent='Não foi possível enviar o link. Tente novamente.';
+ }finally{button.disabled=false}
 });
 document.querySelectorAll('[data-signout]').forEach(btn=>btn.addEventListener('click',async()=>{
  if(!lucraAuth)return;
@@ -937,7 +978,7 @@ function navigate(page, remember=true){
         document.getElementById('heading').focus({preventScroll:true});
     }
     document.getElementById('refreshDashboard')?.classList.toggle('hidden',page!=='overview');
-    if(page==='overview')loadDashboardPage();
+    if(page==='overview'||page==='settings')loadDashboardPage();
     if(page==='orders')loadRealOrders();
     if(page==='clients')loadClients();
     if(page==='regions')loadRegions();
@@ -2356,7 +2397,21 @@ for(const name of ['touchend','touchcancel'])performanceBars.addEventListener(na
 }
 renderFinance();
 document.getElementById('period').addEventListener('change',e=>{const label=e.target.value==='all'?'Todo o período':e.target.value==='7'?'Últimos 7 dias':'Últimos 30 dias';document.querySelector('#overview .kpi .hint').textContent='Receita demonstrativa • '+label;});
-let light=false;function applyTheme(){document.documentElement.classList.toggle('light',light);document.getElementById('themeBtn').textContent=light?'☾ Tema escuro':'☼ Tema claro'}applyTheme();document.getElementById('themeBtn').addEventListener('click',()=>{light=!light;applyTheme();try{localStorage.setItem('lucra_theme',light?'light':'dark')}catch(e){}});
+const settingsTheme=document.getElementById('settingsTheme');
+const systemLight=matchMedia('(prefers-color-scheme: light)');
+try{
+ const theme=localStorage.getItem('lucra_theme');
+ if(['dark','light','system'].includes(theme))settingsTheme.value=theme;
+}catch{}
+function applyTheme(){
+ document.documentElement.classList.toggle('light',settingsTheme.value==='light'||(settingsTheme.value==='system'&&systemLight.matches));
+}
+applyTheme();
+settingsTheme.addEventListener('change',()=>{
+ applyTheme();
+ try{localStorage.setItem('lucra_theme',settingsTheme.value)}catch{}
+});
+systemLight.addEventListener('change',applyTheme);
 const demoRevenue=231.9;const goalEditor=document.getElementById('goalEditor');const goalInput=document.getElementById('goalInput');let goalValue=0;try{goalValue=Math.max(0,Number(localStorage.getItem('lucra_goal')||0))||0}catch(e){}
 function goalCalendar(now=new Date()){
     const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
@@ -2871,15 +2926,6 @@ html.light .cost-warning {
             }
         });
     }
-
-    document.querySelector('#settings .card:nth-child(2) .note')
-        .textContent =
-        'Pedidos e produtos consultam a API autenticada. ' +
-        'Visão geral e financeiro ainda possuem dados demonstrativos.';
-
-    document.querySelector('#settings .card:last-child .note')
-        .textContent =
-        'LUCRA • Pedidos e catálogo integrados à Nuvemshop.';
 
     renderCatalog();
 })();
@@ -3396,6 +3442,12 @@ html.light .cost-warning {
     function renderDashboard() {
         status.textContent = performanceBarLabel('month',goalCalendar().monthKey)+' · '+dashboardStatus;
         status.title = dashboardStatusDetail;
+        el('settingsStore').textContent=dashboard?.loja?'Nuvemshop · Loja conectada':'Nuvemshop';
+        const syncing=refresh.getAttribute('aria-busy')==='true';
+        el('settingsSync').disabled=syncing;
+        const failed=dashboardStatusDetail.startsWith('Falha');
+        el('settingsSyncStatus').textContent=syncing?'Sincronizando o resumo da loja…':
+         failed&&dashboard?dashboardStatus+' · Falha ao atualizar. Exibindo dados salvos.':dashboardStatus;
 
         metric(
             'revenue',
@@ -3597,6 +3649,7 @@ html.light .cost-warning {
     }
     loadDashboardPage=loadDashboard;
     refresh.addEventListener('click',()=>loadDashboard(true));
+    el('settingsSync').addEventListener('click',()=>loadDashboard(true));
 
     // Impede que funções antigas restaurem dados fictícios.
 
@@ -3653,6 +3706,7 @@ html.light .cost-warning {
                 financeStatus = 'Aguardando consulta.';
                 renderFinanceTotals();
                 dashboardRequest++;
+                refresh.setAttribute('aria-busy','false');
                 dashboard = null;
                 rankingCatalog = null;
                 dashboardUser = user;
@@ -3675,20 +3729,6 @@ html.light .cost-warning {
             }
         });
     }
-
-    const settingsNotes =
-        document.querySelectorAll('#settings .note');
-
-    if (settingsNotes[0]) {
-        settingsNotes[0].textContent =
-            'Dashboard, pedidos, produtos e resumo financeiro integrados à Nuvemshop.';
-    }
-
-    if (settingsNotes[1]) {
-        settingsNotes[1].textContent =
-            'LUCRA • Indicadores reais da sua loja.';
-    }
-
 
     renderDashboard();
     syncControls();
