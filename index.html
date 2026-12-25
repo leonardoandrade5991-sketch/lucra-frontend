@@ -642,6 +642,31 @@ html.light #overview .dashboard-profit{background:linear-gradient(130deg,#e8f5ed
  #overview .dashboard-kpis .caption{gap:5px;font-size:11px}
  #overview .goal-head h2{gap:5px}
 }
+
+/* Hierarquia tipográfica e acabamento compartilhados pelas telas. */
+body,button,input,select,textarea{font-family:"Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.app .top h1{font-size:clamp(27px,6vw,36px)}
+.app .card h2,.app .order-details h3,.app .client-history h3{font-weight:800;letter-spacing:-.024em}
+.app .field,.app .caption,.app .order-values small,.app .region-share{font-weight:600;line-height:1.35}
+.app .number,.app .order-values b,.app .region-summary-metrics strong,.app .finance-line strong,
+.app .payment-method-head strong,.app .client-stats strong,.app .qty{
+ font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.026em
+}
+.app .note,.app .sub,.app .hint{line-height:1.5}
+.app .action,.app .select,.app .field select,.app .field input{border-radius:12px}
+.app .order-entry,.app .order-toggle{border-radius:15px}
+html:not(.light) .app .order-entry,html:not(.light) .app .order-toggle{
+ background:linear-gradient(155deg,#191d1f,#131618 76%);border-color:var(--lucra-line)
+}
+html:not(.light) .app :is(.action,.select,.field input,.field select):focus-visible{
+ outline:2px solid var(--lucra-green);outline-offset:2px
+}
+html.light .app :is(.action,.select,.field input,.field select):focus-visible{
+ outline:2px solid var(--lucra-green-ink);outline-offset:2px
+}
+#finance .finance-overview-metrics .caption{font-weight:600}
+#finance .finance-overview-metrics .number{font-weight:800}
+#lucraSidebar .nav .nav-root{letter-spacing:-.012em}
 </style>
 </head>
 <body>
