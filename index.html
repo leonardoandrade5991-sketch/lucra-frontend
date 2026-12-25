@@ -680,6 +680,31 @@ html.light #lucraSidebar .logo .lucra-brand-mark img{filter:url(#lucra-logo-tran
 .lucra-app-header .page-refresh:not(.hidden){display:grid;place-items:center;width:44px;height:44px;margin:0}
 html.light .lucra-app-header .page-refresh{color:var(--lucra-green-ink)}
 </style>
+<style id="lucra-rounded-charts">
+html:not(.light) .app .performance-chart{
+ background:radial-gradient(ellipse at 55% 110%,#142a1c 0%,#111719 49%,#111315 90%);
+}
+.app .performance-columns .performance-chart-bar{font-weight:600}
+.app .performance-chart-fill{
+ border-radius:999px;
+ background:linear-gradient(180deg,#66eb89 0%,#2abb60 60%,#168143 100%);
+ opacity:.78;
+}
+.app .performance-chart-bar[aria-pressed="true"] .performance-chart-fill{
+ background:linear-gradient(180deg,#85f8a1 0%,var(--lucra-green) 58%,#1aac4f 100%);
+ opacity:1;
+}
+.app .performance-chart-fill.negative,.app .performance-chart-bar[aria-pressed="true"] .performance-chart-fill.negative{
+ background:linear-gradient(180deg,#fa7b7b,#b73e4b);
+}
+.app .performance-chart-tick::after{border-top-color:#89968d38}
+.app .performance-chart-tick.is-zero::after{border-top-color:#89968d88}
+.app .weekday-track{height:14px;border-radius:999px}
+.app .weekday-fill{background:linear-gradient(90deg,#16723c,#30bd62);border-radius:999px}
+.app .weekday-row.is-peak .weekday-fill{background:linear-gradient(90deg,#23b854,var(--lucra-green))}
+html.light .app .performance-chart-fill:not(.negative){background:linear-gradient(180deg,#35b962,#138849)}
+html.light .app .performance-chart-bar[aria-pressed="true"] .performance-chart-fill:not(.negative){background:linear-gradient(180deg,#26ab54,var(--lucra-green-ink));opacity:1}
+</style>
 </head>
 <body>
 <div id="authScreen" class="auth-screen"><div class="auth-box">
