@@ -724,6 +724,24 @@ html.light #lucraSidebar .nav .nav-root:active{background:#e5f7e9}
  .lucra-app-header button:active,#lucraSidebar .drawer-close:active{transform:none}
 }
 </style>
+<style id="lucra-content-fit">
+.app .card,.app .kpi,.app .finance-compact-row>div{min-width:0}
+#overview .goal-card .kpi .number,.app .kpi .number,#overview .goal-amount,
+#accountEmail,.dashboard-state-row>span,.dashboard-state-row>strong,
+.app .expense-title,.app .finance-line>span,.app .finance-line>strong{overflow-wrap:anywhere;white-space:normal}
+#overview .goal-card .goal-daily,.dashboard-state-row,.app .finance-line{flex-wrap:wrap}
+#overview .goal-card .goal-daily-value{white-space:normal;overflow-wrap:anywhere}
+#overview .goal-card .goal-head h2,#overview .goal-main>div,.app .expense-title{min-width:0}
+#overview .goal-card .goal-head button{flex:none}
+#overview #topProducts .qty{max-width:35%;overflow-wrap:anywhere;white-space:normal}
+#paymentList .payment-method-head{grid-template-columns:9px minmax(0,1fr) minmax(0,42%)}
+#paymentList .payment-fee{overflow-wrap:anywhere}
+@media(max-width:360px){
+ #overview .goal-head,#overview .goal-main{flex-wrap:wrap}
+ #paymentPanel .payment-overview{grid-template-columns:minmax(78px,105px) minmax(0,1fr);gap:10px}
+ .app .lucra-app-header{gap:7px}
+}
+</style>
 </head>
 <body>
 <div id="authScreen" class="auth-screen"><div class="auth-box">
