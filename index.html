@@ -76,7 +76,7 @@ html.light .subnav button.active{background:#fff;color:#137d55}
 .chart-control svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .chart-control:disabled{opacity:.35;cursor:default}
 .chart-control:focus-visible,.chart-pan:focus-visible,.interactive-plot:focus-visible{outline:2px solid #64d5a3;outline-offset:2px}
-.chart-readout{min-height:23px;font-size:12px;font-variant-numeric:tabular-nums;color:#a3adb6;text-align:right;margin:3px 0}
+.chart-readout{min-height:2.6em;line-height:1.3;font-size:12px;font-variant-numeric:tabular-nums;color:#a3adb6;text-align:right;margin:3px 0}
 .chart-readout strong{color:#e9edf3;font-weight:750}
 .interactive-plot{display:block;width:100%;height:210px;touch-action:pan-y;cursor:crosshair;overflow:visible}
 .interactive-plot .axis{font-size:11px;fill:#a3adb6}
@@ -709,19 +709,20 @@ html.light .app .performance-chart-bar[aria-pressed="true"] .performance-chart-f
 html:not(.light) .app .card{border-color:#41474b}
 html:not(.light) .app #lucraSidebar{border-color:#ffffff55}
 #lucraSidebar .nav .nav-root{min-height:46px;transition:background-color .16s ease,color .16s ease}
-.app #lucraSidebar{opacity:0;transform:translateX(-20px);transition:transform .22s cubic-bezier(.2,.75,.25,1),opacity .18s ease,visibility .22s}
-.menu-open .app #lucraSidebar{opacity:1;transform:translateX(0);visibility:visible}
+.app #lucraSidebar{opacity:0;transform:translateX(-20px);transition:transform .22s cubic-bezier(.2,.75,.25,1),opacity .18s ease,visibility 0s linear .22s}
+.menu-open .app #lucraSidebar{opacity:1;transform:translateX(0);visibility:visible;transition-delay:0s}
 .lucra-app-header button,#lucraSidebar .drawer-close{touch-action:manipulation;transition:background-color .16s ease,transform .14s ease}
 .lucra-app-header button:active,#lucraSidebar .drawer-close:active{transform:scale(.93)}
 #lucraSidebar .nav .nav-root:active{background:var(--lucra-green-wash)}
 html.light #lucraSidebar .nav .nav-root:active{background:#e5f7e9}
 @media(pointer:coarse){
  .app input:not([type="checkbox"]):not([type="radio"]),.app select,.auth-field input{font-size:16px}
- #lucraSidebar .drawer-close{width:44px;height:44px}
+ #lucraSidebar .drawer-close,.lucra-app-header button{min-width:44px;min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){
  .app #lucraSidebar,#lucraSidebar .nav .nav-root,.lucra-app-header button,#lucraSidebar .drawer-close{transition:none}
  .lucra-app-header button:active,#lucraSidebar .drawer-close:active{transform:none}
+ #overview .goal-progress,#topProducts .ranking-chevron,#lucraSidebar .nav .nav-group-toggle .nav-icon:last-child{transition:none}
 }
 </style>
 <style id="lucra-content-fit">
