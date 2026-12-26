@@ -622,9 +622,9 @@ html.light .app .performance-chart-fill:not(.negative){background:linear-gradien
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400..800&amp;display=swap">
 <style id="lucra-dashboard-typography">
-:root{font-family:"Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{font-family:"Bricolage Grotesque",Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 .app .top h1,.app .number,.app .goal-amount{font-weight:800;letter-spacing:-.035em}
 .app .card h2{font-weight:800;letter-spacing:-.024em}
 #overview .dashboard-icon{color:var(--dashboard-accent);width:1.2em;height:1.2em;flex:none}
@@ -644,7 +644,7 @@ html.light #overview .dashboard-profit{background:linear-gradient(130deg,#e8f5ed
 }
 
 /* Hierarquia tipográfica e acabamento compartilhados pelas telas. */
-body,button,input,select,textarea{font-family:"Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+body,button,input,select,textarea{font-family:"Bricolage Grotesque",Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 .app .top h1{font-size:clamp(27px,6vw,36px)}
 .app .card h2,.app .order-details h3,.app .client-history h3{font-weight:800;letter-spacing:-.024em}
 .app .field,.app .caption,.app .order-values small,.app .region-share{font-weight:600;line-height:1.35}
@@ -704,6 +704,25 @@ html:not(.light) .app .performance-chart{
 .app .weekday-row.is-peak .weekday-fill{background:linear-gradient(90deg,#23b854,var(--lucra-green))}
 html.light .app .performance-chart-fill:not(.negative){background:linear-gradient(180deg,#35b962,#138849)}
 html.light .app .performance-chart-bar[aria-pressed="true"] .performance-chart-fill:not(.negative){background:linear-gradient(180deg,#26ab54,var(--lucra-green-ink));opacity:1}
+</style>
+<style id="lucra-mobile-polish">
+html:not(.light) .app .card{border-color:#41474b}
+html:not(.light) .app #lucraSidebar{border-color:#ffffff55}
+#lucraSidebar .nav .nav-root{min-height:46px;transition:background-color .16s ease,color .16s ease}
+.app #lucraSidebar{opacity:0;transform:translateX(-20px);transition:transform .22s cubic-bezier(.2,.75,.25,1),opacity .18s ease,visibility .22s}
+.menu-open .app #lucraSidebar{opacity:1;transform:translateX(0);visibility:visible}
+.lucra-app-header button,#lucraSidebar .drawer-close{touch-action:manipulation;transition:background-color .16s ease,transform .14s ease}
+.lucra-app-header button:active,#lucraSidebar .drawer-close:active{transform:scale(.93)}
+#lucraSidebar .nav .nav-root:active{background:var(--lucra-green-wash)}
+html.light #lucraSidebar .nav .nav-root:active{background:#e5f7e9}
+@media(pointer:coarse){
+ .app input:not([type="checkbox"]):not([type="radio"]),.app select,.auth-field input{font-size:16px}
+ #lucraSidebar .drawer-close{width:44px;height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+ .app #lucraSidebar,#lucraSidebar .nav .nav-root,.lucra-app-header button,#lucraSidebar .drawer-close{transition:none}
+ .lucra-app-header button:active,#lucraSidebar .drawer-close:active{transform:none}
+}
 </style>
 </head>
 <body>
