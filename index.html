@@ -764,6 +764,27 @@ html.light #lucraApp{--card-title-color:#17212b}
 #lucraApp :is(.note,.hint,.sub):empty{display:none}
 #lucraApp #ordersPanel .order-header-top{margin-bottom:12px}
 </style>
+<style id="lucra-number-typography">
+@font-face{
+ font-family:"Inter Tight Digits";
+ font-weight:800;
+ font-style:normal;
+ font-display:swap;
+ src:url("https://fonts.gstatic.com/l/font?kit=NGSnv5HMAFg6IuGlBNMjxJEL2VmU3NS7Z2mjjwiqWTxdmJ8uDNSNHIUNKg&skey=68e231d243ba982&v=v9") format("woff2");
+ unicode-range:U+0030-0039;
+}
+#lucraApp :is(.number,.goal-amount,.goal-percent,.goal-daily-value,.qty,
+ .order-values b,.order-items .order-detail-line strong,.order-breakdown .order-detail-line strong,
+ .finance-line strong,.finance-compact-row strong,.client-stats strong,.payment-fee strong,
+ .region-summary-metrics strong,.region-freight strong,.dashboard-state-row strong,
+ .weekday-row strong,.chart-readout strong,.performance-chart-tick){
+ font-family:"Inter Tight Digits","Bricolage Grotesque",Inter,system-ui,sans-serif;
+}
+#lucraApp :is(.number,.goal-amount,.goal-percent,.goal-daily-value,
+ .order-values b:not(.order-pending),.region-summary-metrics strong){
+ letter-spacing:-.03em;
+}
+</style>
 </head>
 <body>
 <div id="authScreen" class="auth-screen"><div class="auth-box">
