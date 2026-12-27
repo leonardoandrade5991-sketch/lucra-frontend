@@ -2137,9 +2137,9 @@ async function loadFinanceMonth(force=false){
    renderFinanceTotals();
   }
   const params={inicio:start,fim:end,lista_completa:'true'};
-  const response=await fetch(LUCRA_API+'/me/pedidos?'+new URLSearchParams(params),{
+  const response=await fetchSyncData(LUCRA_API+'/me/pedidos?'+new URLSearchParams(params),{
    headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'
-  });
+  },()=>request===financeRequest);
   if(request!==financeRequest)return;
   if(response.status===401||response.status===403){
    saved=null;
@@ -2300,7 +2300,7 @@ async function loadWeekdayChart(force=false){
  document.getElementById('weekdayMonthField').classList.toggle('hidden',period!=='specific');
  const month=period==='all'?'':period==='specific'?weekdayMonth.value:period==='previous'?selectedOrdersRange('previous')[0].slice(0,7):current;
  const label=month?performanceBarLabel('month',month):'Todo o histórico';
- document.getElementById('weekdayTitle').textContent='Quais dias vendem mais?';
+
  if(period!=='all'&&(!month||month>current)){
   renderWeekdayChart(null,'Selecione o mês atual ou um mês anterior.');
   return;
@@ -2318,9 +2318,9 @@ async function loadWeekdayChart(force=false){
    if(!force&&saved.day===today&&saved.payload.horarios)return;
   }
   const query=month?'?'+new URLSearchParams({mes:month}):'';
-  const response=await fetch(LUCRA_API+'/me/desempenho/dias-da-semana'+query,{
+  const response=await fetchSyncData(LUCRA_API+'/me/desempenho/dias-da-semana'+query,{
    headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'
-  });
+  },()=>request===weekdayRequest);
   if(request!==weekdayRequest)return;
   if(response.status===401||response.status===403){
    saved=null;
@@ -2340,6 +2340,23 @@ async function loadWeekdayChart(force=false){
 }
 weekdayPeriod.addEventListener('change',()=>loadWeekdayChart());
 weekdayMonth.addEventListener('change',()=>loadWeekdayChart());
+async function fetchSyncData(url, options, isCurrent, timeout=60000){
+ for(let attempt=0;attempt<2;attempt++){
+  if(!isCurrent())throw new DOMException('Consulta substituída','AbortError');
+  try{
+   const response=await fetch(url,{...options,signal:AbortSignal.timeout(timeout)});
+   if(attempt===0&&[502,503,504].includes(response.status)){
+    await response.body?.cancel().catch(()=>{});
+   }else{
+    return response;
+   }
+  }catch(error){
+   if(!(error instanceof TypeError)&&error.name!=='TimeoutError')throw error;
+   if(attempt===1)throw new Error('A API do Lucra não respondeu. Tente novamente.');
+  }
+  await new Promise(resolve=>setTimeout(resolve,1500));
+ }
+}
 let fixedPerformanceRequest=0;
 async function loadFixedPerformanceCharts(force=false){
  if(!lucraAuth)return;
@@ -2360,9 +2377,9 @@ async function loadFixedPerformanceCharts(force=false){
  if(!force&&saved?.day===today&&saved.month&&saved.year)return;
  try{
   const params=new URLSearchParams({inicio:yearStart,fim:today,lista_completa:'true'});
-  const response=await fetch(LUCRA_API+'/me/pedidos?'+params,{
+  const response=await fetchSyncData(LUCRA_API+'/me/pedidos?'+params,{
    headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'
-  });
+  },()=>request===fixedPerformanceRequest);
   if(!response.ok)throw Error('Falha na consulta');
   const payload=await response.json();
   if(!Array.isArray(payload.pedidos))throw Error('Pedidos indisponíveis');
@@ -2541,7 +2558,7 @@ function renderFinanceTotals(){
  metric('freeShippingNote',shipping?.pedidos>shipping?.custos_informados
   ? shipping.custos_informados+' de '+shipping.pedidos+' pedidos com custo informado pela Nuvemshop.' : '');
  metric('finUnitsPerOrder',countFormat(count>0&&Number.isFinite(items?.units)?items.units/count:null));
- 
+
 }
 
 const finKey='lucra_finance_v05';let financeData={};try{financeData=JSON.parse(localStorage.getItem(finKey)||'{}')||{}}catch(e){financeData={}}
@@ -3748,7 +3765,8 @@ html.light .cost-warning {
     }
 
     function renderDashboard() {
-        status.textContent = performanceBarLabel('month',goalCalendar().monthKey)+' · '+dashboardStatus;
+        status.textContent = performanceBarLabel('month',goalCalendar().monthKey)+' · '+dashboardStatus+
+            (dashboard&&dashboardStatusDetail.startsWith('Falha')?' · Atualização falhou. Dados salvos.':'');
         status.title = dashboardStatusDetail;
         el('settingsStore').textContent=dashboard?.loja?'Nuvemshop · Loja conectada':'Nuvemshop';
         const syncing=refresh.getAttribute('aria-busy')==='true';
@@ -3886,7 +3904,7 @@ html.light .cost-warning {
                 if(!force&&Array.isArray(saved.payload.estados_mais_compraram)&&goalCalendar(new Date(saved.updatedAt)).dateKey===goalCalendar().dateKey)return;
             }
 
-            const response = await fetch(
+            const response = await fetchSyncData(
                 LUCRA_API + '/me/dashboard?periodo=' +
                 encodeURIComponent(selectedPeriod),
                 {
@@ -3896,7 +3914,8 @@ html.light .cost-warning {
                         Accept: 'application/json'
                     },
                     cache: 'no-store'
-                }
+                },
+                () => request === dashboardRequest
             );
 
             if (request !== dashboardRequest) return;
