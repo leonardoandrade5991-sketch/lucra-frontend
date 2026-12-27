@@ -2135,20 +2135,19 @@ async function loadFinanceMonth(force=false){
    }
    renderFinanceTotals();
   }
-  const params={inicio:start,fim:end,lista_completa:'true'};
-  const response=await fetchSyncData(LUCRA_API+'/me/pedidos?'+new URLSearchParams(params),{
-   headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'
-  },()=>request===financeRequest);
-  if(request!==financeRequest)return;
-  if(response.status===401||response.status===403){
-   saved=null;
-   financeSummary=null;
-   try{localStorage.removeItem(key);}catch{}
+  let result;
+  try{
+   result=await loadPerformanceOrders(data.session,start,end);
+  }catch(error){
+   if(request!==financeRequest)return;
+   if([401,403].includes(error.status)){
+    saved=null;
+    financeSummary=null;
+    try{localStorage.removeItem(key);}catch{}
+   }
+   throw error;
   }
-  if(!response.ok)throw new Error(response.status===401?'Faça login novamente.':'Não foi possível consultar os pedidos.');
-  const result=await response.json();
   if(request!==financeRequest)return;
-  if(!Array.isArray(result.pedidos))throw new Error('A consulta não retornou os pedidos do período.');
   const totals=financeRangeTotals(result.pedidos,result.pedidos_calculados);
   financeSummary={...result,...totals,salesItems:financeSalesItems(result.pedidos)};
   saveFinanceSnapshot(key,financeSummary);
@@ -2356,46 +2355,69 @@ async function fetchSyncData(url, options, isCurrent, timeout=60000){
   await new Promise(resolve=>setTimeout(resolve,1500));
  }
 }
+const performanceOrderRequests=new Map();
+function loadPerformanceOrders(session,start,end){
+ const params=new URLSearchParams({inicio:start,fim:end,lista_completa:'true'});
+ const key=session.user.id+':'+params;
+ if(performanceOrderRequests.has(key))return performanceOrderRequests.get(key);
+ const request=(async()=>{
+  const response=await fetchSyncData(LUCRA_API+'/me/pedidos?'+params,{
+   headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'
+  },()=>true);
+  if(!response.ok){
+   const error=new Error(response.status===401?'Faça login novamente.':'Não foi possível consultar os pedidos.');
+   error.status=response.status;
+   throw error;
+  }
+  const {pedidos,...totals}=await response.json();
+  if(!Array.isArray(pedidos))throw Error('Pedidos indisponíveis.');
+  return {...totals,pedidos};
+ })().finally(()=>performanceOrderRequests.delete(key));
+ performanceOrderRequests.set(key,request);
+ return request;
+}
 let fixedPerformanceRequest=0;
 async function loadFixedPerformanceCharts(force=false){
  if(!lucraAuth)return;
  const request=++fixedPerformanceRequest;
  const [monthStart,today]=selectedOrdersRange('month');
- const yearStart=today.slice(0,4)+'-01-01';
+ const year=today.slice(0,4);
  const {data}=await lucraAuth.auth.getSession();
- if(request!==fixedPerformanceRequest||!data?.session?.access_token)return;
- const key='lucra:performance-fixed:v1:'+data.session.user.id+':'+today.slice(0,4);
+ const session=data?.session;
+ if(request!==fixedPerformanceRequest||!session?.access_token)return;
+ const key='lucra:performance-fixed:v1:'+session.user.id+':'+year;
  let saved;
- try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+ try{saved=JSON.parse(localStorage.getItem(key));}catch{}
+ const snapshots={};
  for(const state of fixedPerformanceCharts){
-  state.element.querySelector('h2').textContent=state.key==='year'?'Este ano · '+today.slice(0,4):
+  const isYear=state.key==='year';
+  state.element.querySelector('h2').textContent=isYear?'Este ano · '+year:
    'Este mês · '+performanceBarLabel('month',monthStart.slice(0,7));
-  state.chart=state.key==='year'||saved?.day?.slice(0,7)===today.slice(0,7)?saved?.[state.key]??null:null;
+  const snapshot=saved?.snapshots?.[state.key]??{day:saved?.day,chart:saved?.[state.key]};
+  if(snapshot.chart&&(isYear||snapshot.day?.slice(0,7)===today.slice(0,7))){
+   snapshots[state.key]=snapshot;
+  }
+  state.chart=snapshots[state.key]?.chart??null;
   renderPerformanceChart(state);
  }
- if(!force&&saved?.day===today&&saved.month&&saved.year)return;
- try{
-  const params=new URLSearchParams({inicio:yearStart,fim:today,lista_completa:'true'});
-  const response=await fetchSyncData(LUCRA_API+'/me/pedidos?'+params,{
-   headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'
-  },()=>request===fixedPerformanceRequest);
-  if(!response.ok)throw Error('Falha na consulta');
-  const payload=await response.json();
-  if(!Array.isArray(payload.pedidos))throw Error('Pedidos indisponíveis');
-  if(request!==fixedPerformanceRequest)return;
-  const charts={day:today,month:buildPerformanceChart(payload.pedidos,monthStart,today,'month'),
-   year:buildPerformanceChart(payload.pedidos,yearStart,today,'year')};
-  try{localStorage.setItem(key,JSON.stringify(charts))}catch{}
-  for(const state of fixedPerformanceCharts){
-   state.chart=charts[state.key];
+ await Promise.all(fixedPerformanceCharts.map(async state=>{
+  if(!force&&snapshots[state.key]?.day===today)return;
+  const start=state.key==='year'?year+'-01-01':monthStart;
+  const status=state.element.querySelector('[id^="performanceChartBest-"]');
+  if(!state.chart)status.textContent='Carregando gráfico…';
+  try{
+   const {pedidos}=await loadPerformanceOrders(session,start,today);
+   if(request!==fixedPerformanceRequest)return;
+   state.chart=buildPerformanceChart(pedidos,start,today,state.key);
+   snapshots[state.key]={day:today,chart:state.chart};
+   try{localStorage.setItem(key,JSON.stringify({snapshots}));}catch{}
    renderPerformanceChart(state);
+  }catch{
+   if(request===fixedPerformanceRequest&&!state.chart){
+    status.textContent='Não foi possível carregar. Use Atualizar para tentar novamente.';
+   }
   }
- }catch{
-  if(request!==fixedPerformanceRequest)return;
-  for(const state of fixedPerformanceCharts){
-   if(!state.chart)state.element.querySelector('[id^="performanceChartBest-"]').textContent='Não foi possível carregar. Use Atualizar para tentar novamente.';
-  }
- }
+ }));
 }
 function performanceTime(date){
  const parts=Object.fromEntries(performanceClock.formatToParts(date).map(part=>[part.type,part.value]));
