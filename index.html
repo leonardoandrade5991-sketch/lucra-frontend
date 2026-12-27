@@ -1077,10 +1077,9 @@ const products=[
 ];
 function productMarkup(p,showStock=false){return `<div class="product"><div class="photo" aria-hidden="true">👕</div><div class="pinfo"><div class="pname">${p.name}</div><div class="prevenue">Faturamento: ${money(p.revenue)}</div>${showStock?`<div class="stock-detail">Estoque total: <span class="stock-badge">${p.stock} ${p.stock===1?'unidade':'unidades'}</span> · Preço: ${money(p.price)}</div>`:''}</div><div class="qty">${p.qty}<small>${p.qty===1?'vendida':'vendidas'}</small></div></div>`}
 function bySales(a,b){return b.qty-a.qty||b.revenue-a.revenue||a.id-b.id}
-function renderTopProducts(){const sold=products.filter(p=>p.qty>0).sort(bySales).slice(0,3);document.getElementById('topProducts').innerHTML=sold.length?sold.map(p=>productMarkup(p)).join(''):'<p class="product-empty">Nenhum produto vendido no período.</p>'}
 function renderProducts(){const sort=document.getElementById('productSort').value;const ordered=[...products];if(sort==='stock-desc')ordered.sort((a,b)=>b.stock-a.stock||bySales(a,b));else if(sort==='stock-asc')ordered.sort((a,b)=>a.stock-b.stock||bySales(a,b));else ordered.sort(bySales);document.getElementById('allProducts').innerHTML=ordered.map(p=>productMarkup(p,true)).join('')}
 function renderStockTotals(){const cost=products.reduce((sum,p)=>sum+p.stock*p.cost,0);const sales=products.reduce((sum,p)=>sum+p.stock*p.price,0);document.getElementById('stockCostTotal').textContent=money(cost);document.getElementById('stockSalesTotal').textContent=money(sales)}
-renderTopProducts();renderProducts();renderStockTotals();document.getElementById('productSort').addEventListener('change',renderProducts);
+renderProducts();renderStockTotals();document.getElementById('productSort').addEventListener('change',renderProducts);
 const barData=[25,45,35,70,55,90,65];document.getElementById('bars').innerHTML=barData.map((n,i)=>`<div class="barcol"><div class="bar" style="height:${n}%"></div><span>${['S','T','Q','Q','S','S','D'][i]}</span></div>`).join('');
 const titles={payments:['Pagamentos','Acompanhe recebimentos e taxas por forma de pagamento.'],regions:['Regiões','Veja de onde vêm os pedidos da sua loja.'],clients:['Clientes','Consulte o histórico de compras dos seus clientes.'],overview:['Dashboard','Resumo da loja no mês atual.'],products:['Produtos','Consulte seus produtos e acompanhe o estoque.'],orders:['Pedidos','Consulte os pedidos da sua loja.'],finance:['Desempenho','Acompanhe os resultados das vendas por período.'],expenses:['Despesas','Registre os gastos da loja por mês.'],closing:['Fechamento mensal','Confira o resultado do mês após as despesas lançadas.'],settings:['Configurações','Gerencie sua conta.']};
 
@@ -3655,10 +3654,6 @@ html.light .cost-warning {
 
         const container = el('topProducts');
 
-        container.closest('.card')
-            .querySelector('.sub').textContent =
-                'Top 10 por quantidade vendida';
-
         if (items.some(p => !Object.hasOwn(p, 'imagem')) && dashboardUser && rankingCatalog?.user !== dashboardUser) {
             rankingCatalog = {user: dashboardUser, images: null};
             loadRankingImages(dashboardUser, rankingCatalog);
@@ -3875,15 +3870,13 @@ html.light .cost-warning {
         const selectedPeriod = 'mes_atual';
         let saved = null;
 
-        dashboard = null;
-        dashboardStatus = 'Última sincronização: —';
-        dashboardStatusDetail = 'Sincronizando com a Nuvemshop...';
+        dashboardStatus = 'Sincronizando com a Nuvemshop…';
+        dashboardStatusDetail = '';
 
         el('goalEditor').classList.add('hidden');
 
-        renderDashboard();
-
         try {
+            renderDashboard();
             const {data, error} =
                 await lucraAuth.auth.getSession();
 
