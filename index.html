@@ -3998,13 +3998,22 @@ html.light .cost-warning {
         }
     }
 
-    function dashboardUpdateLabel(updatedAt) {
+    function dashboardUpdateLabel(updatedAt, now=new Date()) {
         const date=new Date(updatedAt);
         const timeZone='America/Sao_Paulo';
-        const time=new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone}).format(date);
-        if(goalCalendar(date).dateKey===goalCalendar().dateKey)return 'Atualizado às '+time;
+        const calendar=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'});
+        const localDay=value=>{
+            const parts=Object.fromEntries(calendar.formatToParts(value).map(({type,value})=>[type,value]));
+            return Date.UTC(+parts.year,+parts.month-1,+parts.day);
+        };
+        const daysAgo=(localDay(now)-localDay(date))/86400000;
+        if(daysAgo===0){
+            const time=new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone}).format(date);
+            return 'Atualizado às '+time;
+        }
+        if(daysAgo===1)return 'Atualizado ontem';
         const day=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',timeZone}).format(date);
-        return 'Atualizado em '+day+' às '+time;
+        return 'Atualizado dia '+day;
     }
 
     async function loadDashboard(force=false) {
