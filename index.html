@@ -737,7 +737,7 @@ html.light #lucraSidebar .nav .nav-root:active{background:#e5f7e9}
 </style>
 <style id="lucra-card-typography">
 #lucraApp{
- --card-title-size:1rem;
+ --card-title-size:clamp(11px,3.65vw,14px);
  --card-title-color:#aabac7;
 }
 html.light #lucraApp{--card-title-color:#17212b}
@@ -781,9 +781,12 @@ html.light #lucraApp{--card-title-color:#17212b}
 .lucra-app-header #heading{text-transform:uppercase}
 </style>
 <style id="lucra-dashboard-card-layout">
+#lucraApp .card{padding-block-start:12px}
 #lucraApp :is(.card h2,.card h3,.card.kpi .caption){text-transform:uppercase}
+#lucraApp #overview .goal-head{min-height:28px}
+#lucraApp #overview #goalEditBtn{margin-block:-8px}
 #lucraApp{--dashboard-card-gap:12px}
-#overview{--dashboard-value-size:clamp(22px,6.6vw,36px)}
+#overview{--dashboard-value-size:clamp(22px,6.6vw,32px)}
 #overview .dashboard-kpis{grid-template-columns:minmax(0,1fr);gap:var(--dashboard-card-gap);margin-top:var(--dashboard-card-gap)}
 #overview .dashboard-ranking{margin-top:var(--dashboard-card-gap)}
 #lucraApp .lucra-app-header > .dashboard-sync-status{
@@ -810,8 +813,9 @@ html.light #lucraApp{--card-title-color:#17212b}
  text-align:left;
 }
 #overview .dashboard-counts>div{display:grid;grid-template-rows:subgrid;grid-row:span 2;padding-inline:6px}
-#overview .dashboard-counts>div+div{border-inline-start:1px solid var(--lucra-line)}
-#lucraApp #overview .dashboard-counts .caption{display:block}
+#overview .dashboard-counts>div:first-child{padding-inline-start:0}
+#overview .dashboard-counts>div+div{border-inline-start:1px solid var(--lucra-line);padding-inline-end:0}
+#lucraApp #overview .dashboard-counts .caption{display:block;white-space:nowrap}
 #overview #topProducts{scrollbar-gutter:stable;max-height:clamp(240px,50vh,420px)}
 </style>
 <style id="lucra-glass-cards">
