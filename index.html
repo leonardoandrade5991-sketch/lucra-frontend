@@ -185,7 +185,9 @@ html.light #topProducts .rank-position[data-rank="3"]{color:#a35c31}
   border:0;
 }
 #overview > .metrics > .kpi .number{margin:6px 0 0}
-#overview > .dashboard-sync-status{margin:0 0 10px;font-size:12px;line-height:1.45;color:#8d97a3}
+#overview > .dashboard-sync-status{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:0 0 8px;font-size:12px;line-height:1.45;color:var(--card-title-color)}
+#overview > .dashboard-sync-status > span:last-child{margin-inline-start:auto;text-align:right}
+#overview > .dashboard-sync-status ~ .goal-card{margin-top:0}
 html.light #overview > .dashboard-sync-status{color:#65727d}
 .main:has(#overview:not(.hidden)) > .top{margin-bottom:10px}
 /* LUCRA - Navegação flutuante e indicadores mobile */
@@ -798,7 +800,7 @@ html.light #lucraApp{--card-title-color:#17212b}
 }
 #overview .dashboard-counts>div{display:grid;grid-template-rows:subgrid;grid-row:span 2;padding-inline:6px}
 #overview .dashboard-counts>div+div{border-inline-start:1px solid var(--lucra-line)}
-#lucraApp #overview .dashboard-counts .caption{display:block;font-size:clamp(11px,3.4vw,16px)}
+#lucraApp #overview .dashboard-counts .caption{display:block}
 #overview #topProducts{scrollbar-gutter:stable;max-height:clamp(240px,50vh,420px)}
 </style>
 <style id="lucra-glass-cards">
@@ -3378,7 +3380,7 @@ html.light .cost-warning {
     let dashboard = null;
     let dashboardRequest = 0;
     let dashboardUser = null;
-    let dashboardStatus = 'Última sincronização: —';
+    let dashboardStatus = 'Ainda não sincronizado';
     let dashboardStatusDetail = '';
 
     period.parentElement.classList.add('dashboard-period-controls');
@@ -3386,6 +3388,9 @@ html.light .cost-warning {
     const status = document.createElement('p');
     status.className = 'note dashboard-sync-status';
     status.setAttribute('role', 'status');
+    const statusMonth = document.createElement('span');
+    const statusSync = document.createElement('span');
+    status.append(statusMonth,statusSync);
 
     overview.prepend(status);
 
@@ -3881,7 +3886,11 @@ html.light .cost-warning {
     };
 
     function renderDashboard() {
-        status.textContent = performanceBarLabel('month',goalCalendar().monthKey)+' · '+dashboardStatus+
+        const monthKey=goalCalendar().monthKey;
+        const month=new Intl.DateTimeFormat('pt-BR',{month:'short',timeZone:'UTC'})
+            .format(new Date(monthKey+'-01T00:00:00Z')).replace('.', '');
+        statusMonth.textContent=month.charAt(0).toUpperCase()+month.slice(1)+'/'+monthKey.slice(2,4);
+        statusSync.textContent = dashboardStatus+
             (dashboard&&dashboardStatusDetail.startsWith('Falha')?' · Atualização falhou. Dados salvos.':'');
         status.title = dashboardStatusDetail;
         el('settingsStore').textContent=dashboard?.loja?'Nuvemshop · Loja conectada':'Nuvemshop';
@@ -3982,11 +3991,12 @@ html.light .cost-warning {
     }
 
     function dashboardUpdateLabel(updatedAt) {
-        return 'Última sincronização: ' +
-            new Date(updatedAt).toLocaleString('pt-BR', {
-                dateStyle: 'short',
-                timeStyle: 'short'
-            });
+        const date=new Date(updatedAt);
+        const timeZone='America/Sao_Paulo';
+        const time=new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone}).format(date);
+        if(goalCalendar(date).dateKey===goalCalendar().dateKey)return 'Atualizado às '+time;
+        const day=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',timeZone}).format(date);
+        return 'Atualizado em '+day+' às '+time;
     }
 
     async function loadDashboard(force=false) {
@@ -4165,7 +4175,7 @@ html.light .cost-warning {
                 rankingCatalog = null;
                 dashboardUser = user;
 
-                dashboardStatus = 'Última sincronização: —';
+                dashboardStatus = 'Ainda não sincronizado';
                 dashboardStatusDetail = '';
 
                 el('goalEditor').classList.add('hidden');
