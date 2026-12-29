@@ -785,8 +785,7 @@ html.light #lucraApp{--card-title-color:#17212b}
 #lucraApp :is(.card h2,.card h3,.card.kpi .caption){text-transform:uppercase}
 #lucraApp #overview .goal-head{min-height:28px}
 #lucraApp #overview #goalEditBtn{margin-block:-8px}
-#lucraApp{--dashboard-card-gap:12px}
-#overview{--dashboard-value-size:clamp(22px,6.6vw,32px)}
+#lucraApp{--dashboard-card-gap:12px;--card-value-size:clamp(22px,6.6vw,32px)}
 #overview .dashboard-kpis{grid-template-columns:minmax(0,1fr);gap:var(--dashboard-card-gap);margin-top:var(--dashboard-card-gap)}
 #overview .dashboard-ranking{margin-top:var(--dashboard-card-gap)}
 #lucraApp .lucra-app-header > .dashboard-sync-status{
@@ -794,19 +793,20 @@ html.light #lucraApp{--card-title-color:#17212b}
  flex-wrap:wrap;gap:2px 6px;margin:0;font-size:12px;line-height:1.35;color:var(--card-title-color);
  text-align:center;
 }
-#lucraApp .main:has(#overview.hidden) .dashboard-sync-status{display:none}
-#lucraApp .main:has(#overview:not(.hidden)) > .lucra-app-header{
+#lucraApp .main > .lucra-app-header{
  row-gap:0;margin-bottom:var(--dashboard-card-gap);
 }
-#lucraApp .main:has(#overview:not(.hidden)) .lucra-app-header #heading{
+#lucraApp .lucra-app-header #heading{
  font-size:clamp(21px,8.2vw,38px);line-height:1.06;
 }
 #lucraApp .lucra-app-header > .dashboard-sync-status{margin-top:-3px}
-#lucraApp .main:has(#overview:not(.hidden)) > .top{display:none}
+#lucraApp .main > .top{display:none}
 #overview > .goal-card{margin-top:0}
-#overview .goal-card .kpi .number,#overview .dashboard-kpis .number{
- font-size:var(--dashboard-value-size);line-height:1.15;margin:7px 0 0;
+#lucraApp :is(.card .number,.order-values b,.region-summary-metrics strong,.payment-fee strong,.client-stats strong,.finance-compact-row strong),
+#lucraApp #finance .finance-overview-metrics .number{
+ font-size:var(--card-value-size);line-height:1.15;white-space:normal;overflow-wrap:anywhere;
 }
+#overview .goal-card .kpi .number,#overview .dashboard-kpis .number{margin:7px 0 0}
 #overview .dashboard-counts{
  display:grid;
  grid-template-columns:repeat(2,minmax(0,1fr));
@@ -1274,8 +1274,46 @@ const subpageTitles={
 const lucraPages = ['overview','orders','clients','products','regions','payments','finance','expenses','closing','settings'];
 let loadProductPage = () => {};
 let loadDashboardPage = () => {};
+    function lastUpdateLabel(updatedAt, now=new Date()) {
+        const date=new Date(updatedAt);
+        const timeZone='America/Sao_Paulo';
+        const calendar=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'});
+        const localDay=value=>{
+            const parts=Object.fromEntries(calendar.formatToParts(value).map(({type,value})=>[type,value]));
+            return Date.UTC(+parts.year,+parts.month-1,+parts.day);
+        };
+        const daysAgo=(localDay(now)-localDay(date))/86400000;
+        if(daysAgo===0){
+            const time=new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone}).format(date);
+            return 'Atualizado às '+time;
+        }
+        if(daysAgo===1)return 'Atualizado ontem';
+        const day=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',timeZone}).format(date);
+        return 'Atualizado dia '+day;
+    }
+
+const pageUpdateTimes=new Map();
+let activeUpdatePage='orders';
+let dashboardUpdateMessage='';
+const headerSync=document.createElement('p');
+headerSync.className='note dashboard-sync-status';
+headerSync.setAttribute('role','status');
+document.querySelector('.lucra-app-header').append(headerSync);
+function renderHeaderSync(){
+    const updatedAt=pageUpdateTimes.get(activeUpdatePage);
+    const message=(activeUpdatePage==='overview'&&dashboardUpdateMessage)||
+        (updatedAt?lastUpdateLabel(updatedAt):activeUpdatePage==='expenses'?'Dados deste navegador':'Ainda não sincronizado');
+    if(headerSync.textContent!==message)headerSync.textContent=message;
+}
+function setPageUpdate(page,updatedAt){
+    if(Number.isFinite(updatedAt)&&updatedAt>0)pageUpdateTimes.set(page,updatedAt);
+    else pageUpdateTimes.delete(page);
+    if(page===activeUpdatePage)renderHeaderSync();
+}
 function navigate(page, remember=true){
     if(!lucraPages.includes(page))return;
+    activeUpdatePage=page;
+    renderHeaderSync();
     if(remember){
         const url=new URL(window.location.href);
         url.searchParams.set('aba',page);
@@ -1625,7 +1663,8 @@ function renderOrders(){
   }
   return recent;
  });
- document.getElementById('orderSync').textContent=ordersStatus;
+ setPageUpdate('orders',ordersUpdatedAt);
+ document.getElementById('orderSync').textContent=ordersStatus.startsWith('Atualizado às')?'':ordersStatus;
  const refreshButton=document.getElementById('refreshOrders');
  refreshButton.disabled=ordersLoading;
  refreshButton.setAttribute('aria-busy',String(ordersLoading));
@@ -1825,7 +1864,8 @@ function summarizeClients(clients,range){
  });
 }
 function renderClients(){
- document.getElementById('clientStatus').textContent=clientStatus;
+ setPageUpdate('clients',clientsUpdatedAt);
+ document.getElementById('clientStatus').textContent=clientStatus.startsWith('Atualizado às')?'':clientStatus;
  const refresh=document.getElementById('refreshClients');
  refresh.disabled=clientLoading;
  refresh.setAttribute('aria-busy',String(clientLoading));
@@ -1981,7 +2021,7 @@ const regionSort=document.getElementById('regionSort');
 const regionNumber=new Intl.NumberFormat('pt-BR');
 const regionPercent=new Intl.NumberFormat('pt-BR',{style:'percent',maximumFractionDigits:1});
 function renderRegions(){
- document.getElementById('regionStatus').textContent=regionStatus;
+ document.getElementById('regionStatus').textContent=regionStatus.startsWith('Atualizado')?'':regionStatus;
  const refresh=document.getElementById('refreshRegions');
  refresh.disabled=regionLoading;
  refresh.setAttribute('aria-busy',String(regionLoading));
@@ -2030,6 +2070,7 @@ async function loadRegions(force=false){
  regionKey=key;
  const inMemory=regionCache.get(key);
  regionData=inMemory?.payload||null;
+ setPageUpdate('regions',inMemory?.updatedAt);
  regionLoading=false;
  if(!start||!end||start>end){regionStatus='Informe as datas do período.';renderRegions();return}
  if(regionData&&!force&&refreshedToday(inMemory.updatedAt)){regionStatus='Atualizado às '+orderTime.format(inMemory.updatedAt)+'.';renderRegions();return}
@@ -2043,7 +2084,7 @@ async function loadRegions(force=false){
   const cacheKey=regionsCachePrefix+data.session.user.id+':'+regionPeriod.value;
   const saved=readSavedData(cacheKey);
   if(saved?.start===start&&(!custom||saved.end===end)&&Array.isArray(saved.payload?.estados)){
-   if(!inMemory||saved.updatedAt>inMemory.updatedAt)regionData=saved.payload;
+   if(!inMemory||saved.updatedAt>inMemory.updatedAt){regionData=saved.payload;setPageUpdate('regions',saved.updatedAt)}
    if(!force&&refreshedToday(saved.updatedAt)){
     regionCache.set(key,saved);
     regionStatus='Atualizado às '+orderTime.format(saved.updatedAt)+'.';
@@ -2068,6 +2109,7 @@ async function loadRegions(force=false){
   regionData=payload;
   const snapshot={start,end,updatedAt:Date.now(),payload};
   regionCache.set(key,snapshot);
+  setPageUpdate('regions',snapshot.updatedAt);
   saveData(cacheKey,snapshot);
   regionStatus='Atualizado às '+orderTime.format(Date.now())+'.';
  }catch{
@@ -2088,7 +2130,7 @@ let paymentKey='';
 const paymentPeriod=document.getElementById('paymentPeriod');
 function renderPayments(){
  const el=id=>document.getElementById(id);
- el('paymentStatus').textContent=paymentStatus;
+ el('paymentStatus').textContent=paymentStatus.startsWith('Atualizado')?'':paymentStatus;
  el('refreshPayments').disabled=paymentLoading;
  el('refreshPayments').setAttribute('aria-busy',String(paymentLoading));
  el('refreshPayments').setAttribute('aria-label',paymentLoading?'Atualizando pagamentos':'Atualizar pagamentos');
@@ -2148,6 +2190,7 @@ async function loadPayments(force=false){
   const saved=readSavedData(cacheKey);
   if(saved?.start===start&&(!custom||saved.end===end)&&Array.isArray(saved.payload?.meios)){
    paymentData=saved.payload;
+   setPageUpdate('payments',saved.updatedAt);
    if(!force&&refreshedToday(saved.updatedAt)){
     paymentStatus='Atualizado às '+orderTime.format(saved.updatedAt)+'.';
     return;
@@ -2170,7 +2213,8 @@ async function loadPayments(force=false){
   paymentData=payload;
   const updatedAt=Date.now();
   saveData(cacheKey,{start,end,updatedAt,payload});
-  paymentStatus='Atualizado às '+orderTime.format(updatedAt)+'.';
+  setPageUpdate('payments',updatedAt);
+  paymentStatus=lastUpdateLabel(updatedAt);
  }catch{
   if(request===paymentRequest)paymentStatus=(paymentData?'Dados salvos · ':'')+'Não foi possível atualizar. Tente novamente.';
  }finally{
@@ -2218,6 +2262,7 @@ async function loadFinanceMonth(force=false){
  const valid=start&&end&&start<=end&&end<=today;
  const rangeKey=period==='month'?start.slice(0,7):period+':'+start+':'+end;
  financeSummary=null;
+ setPageUpdate('finance',0);
  financeStatus=valid?'Consultando os pedidos do período...':'Selecione um intervalo válido até hoje.';
  renderFinanceTotals();
  const refresh=document.getElementById('refreshFinance');
@@ -2238,6 +2283,7 @@ async function loadFinanceMonth(force=false){
   }catch{}
   if(saved){
    financeSummary=saved;
+   setPageUpdate('finance',saved.updatedAt);
    financeStatus='Dados salvos de '+new Date(saved.updatedAt).toLocaleString('pt-BR')+' · Atualizando…';
    if(!force&&saved.salesItems&&saved.frete_gratis&&Object.hasOwn(saved,"profitRevenue")&&goalCalendar(new Date(saved.updatedAt)).dateKey===goalCalendar().dateKey){
     financeStatus='Dados salvos de '+new Date(saved.updatedAt).toLocaleString('pt-BR');
@@ -2261,6 +2307,7 @@ async function loadFinanceMonth(force=false){
   const totals=financeRangeTotals(result.pedidos,result.pedidos_calculados);
   financeSummary={...result,...totals,salesItems:financeSalesItems(result.pedidos)};
   saveFinanceSnapshot(key,financeSummary);
+  setPageUpdate('finance',Date.now());
   financeStatus=financeSummary.quantidade_pedidos===0?'Nenhum pedido pago no período.':financeSummary.pedidos_pendentes?coverageLabel(financeSummary):'';
  }catch(error){
   if(request!==financeRequest)return;
@@ -2712,7 +2759,8 @@ function renderClosing(){
   ['Outras despesas',other]
  ];
  document.getElementById('closingBreakdown').innerHTML=rows.map(([name,value])=>analyticsLine(name,value==null?'—':money(value))).join('');
- document.getElementById('closingStatus').textContent=closingStatus;
+ setPageUpdate('closing',summary?.updatedAt);
+ document.getElementById('closingStatus').textContent=/^(Atualizado às|Dados salvos de)/.test(closingStatus)?'':closingStatus;
  document.getElementById('closingCoverage').textContent=summary?.quantidade_pedidos?coverageLabel(summary):'';
  document.getElementById('closingProfit').textContent=net===null?'—':money(net);
  document.getElementById('closingProfit').classList.toggle('is-positive',net!==null&&net>0);
@@ -3177,6 +3225,7 @@ html.light .cost-warning {
     }
 
     function renderCatalog() {
+        setPageUpdate('products',catalogUpdatedAt);
         document.getElementById('catalogSalesPeriodField').classList.toggle('hidden',!isSalesSort());
         document.getElementById('catalogSalesDates').classList.toggle('hidden',!isSalesSort()||salesPeriod.value!=='custom');
         statusElement.textContent = isSalesSort() && salesStatus ? salesStatus : status;
@@ -3399,12 +3448,6 @@ html.light .cost-warning {
     let dashboardStatusDetail = '';
 
     period.parentElement.classList.add('dashboard-period-controls');
-
-    const status = document.createElement('p');
-    status.className = 'note dashboard-sync-status';
-    status.setAttribute('role', 'status');
-
-    el('heading').closest('.lucra-app-header').append(status);
 
     const refresh = document.createElement('button');
     refresh.type = 'button';
@@ -3898,9 +3941,10 @@ html.light .cost-warning {
     };
 
     function renderDashboard() {
-        status.textContent = dashboardStatus+
-            (dashboard&&dashboardStatusDetail.startsWith('Falha')?' · Atualização falhou. Dados salvos.':'');
-        status.title = dashboardStatusDetail;
+        dashboardUpdateMessage=dashboardStatusDetail.startsWith('Falha')
+            ? (dashboard?'Falha ao atualizar · Dados salvos':dashboardStatus)
+            : dashboardStatus.startsWith('Sincronizando')?dashboardStatus:'';
+        renderHeaderSync();
         el('settingsStore').textContent=dashboard?.loja?'Nuvemshop · Loja conectada':'Nuvemshop';
         const syncing=refresh.getAttribute('aria-busy')==='true';
         el('settingsSync').disabled=syncing;
@@ -3998,24 +4042,6 @@ html.light .cost-warning {
         }
     }
 
-    function dashboardUpdateLabel(updatedAt, now=new Date()) {
-        const date=new Date(updatedAt);
-        const timeZone='America/Sao_Paulo';
-        const calendar=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'});
-        const localDay=value=>{
-            const parts=Object.fromEntries(calendar.formatToParts(value).map(({type,value})=>[type,value]));
-            return Date.UTC(+parts.year,+parts.month-1,+parts.day);
-        };
-        const daysAgo=(localDay(now)-localDay(date))/86400000;
-        if(daysAgo===0){
-            const time=new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone}).format(date);
-            return 'Atualizado às '+time;
-        }
-        if(daysAgo===1)return 'Atualizado ontem';
-        const day=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',timeZone}).format(date);
-        return 'Atualizado dia '+day;
-    }
-
     async function loadDashboard(force=false) {
         if (!lucraAuth) return;
 
@@ -4046,7 +4072,9 @@ html.light .cost-warning {
             saved = readDashboardCache(cacheKey, selectedPeriod);
             if (saved) {
                 dashboard = saved.payload;
-                dashboardStatus = dashboardUpdateLabel(saved.updatedAt);
+                setPageUpdate('overview',saved.updatedAt);
+                setPageUpdate('settings',saved.updatedAt);
+                dashboardStatus = lastUpdateLabel(saved.updatedAt);
                 renderDashboard();
                 if(!force&&Array.isArray(saved.payload.estados_mais_compraram)&&Array.isArray(saved.payload.cidades_mais_compraram)&&goalCalendar(new Date(saved.updatedAt)).dateKey===goalCalendar().dateKey)return;
             }
@@ -4094,7 +4122,9 @@ html.light .cost-warning {
 
             const updatedAt = Date.now();
             writeDashboardCache(cacheKey, {payload, updatedAt});
-            dashboardStatus = dashboardUpdateLabel(updatedAt);
+            setPageUpdate('overview',updatedAt);
+            setPageUpdate('settings',updatedAt);
+            dashboardStatus = lastUpdateLabel(updatedAt);
             dashboardStatusDetail = '';
 
             if (payload.pedidos_com_data_invalida) {
@@ -4107,7 +4137,7 @@ html.light .cost-warning {
             dashboardStatusDetail = 'Falha na sincronização: ' +
                 (err.message || 'Erro de conexão.');
             dashboardStatus = saved
-                ? dashboardUpdateLabel(saved.updatedAt)
+                ? lastUpdateLabel(saved.updatedAt)
                 : dashboardStatusDetail;
 
         } finally {
@@ -4145,6 +4175,8 @@ html.light .cost-warning {
             if (user !== dashboardUser ||
                 event === 'SIGNED_OUT') {
 
+                pageUpdateTimes.clear();
+                dashboardUpdateMessage='';
                 paymentRequest++;
                 paymentData=null;
                 paymentLoading=false;
