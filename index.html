@@ -631,10 +631,6 @@ html.light .app .performance-chart-fill:not(.negative){background:linear-gradien
 #overview .dashboard-kpis .number{font-size:clamp(22px,6vw,33px);margin-block:7px 3px;white-space:normal;overflow-wrap:anywhere}
 #overview .goal-track{height:10px}
 #overview .goal-progress{background:linear-gradient(90deg,#1eb44a,var(--dashboard-accent))}
-html:not(.light) #overview .dashboard-profit{
- background:radial-gradient(ellipse 43% 155% at 100% 0%,#67e88c 0%,#174e2b 32%,transparent 85%),#090d0b;
-}
-html.light #overview .dashboard-profit{background:linear-gradient(130deg,#e8f5ed,#fff 75%)}
 #overview .dashboard-state-row strong,#overview #topProducts .qty{font-weight:800}
 #overview .dashboard-state-row>span{font-weight:650}
 @media(max-width:380px){
@@ -806,6 +802,12 @@ html.light #lucraApp{--card-title-color:#17212b}
 #overview #topProducts{scrollbar-gutter:stable;max-height:clamp(240px,50vh,420px)}
 </style>
 <style id="lucra-glass-cards">
+#lucraApp #overview .dashboard-profit{
+ --profit-green:#31eb5c;
+ --card-glass-edge:var(--profit-green);
+ --card-accent:radial-gradient(ellipse 36% 120% at 100% 0%,var(--profit-green),transparent 88%);
+ border-color:var(--profit-green);
+}
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  #lucraApp{
   --card-glass:linear-gradient(145deg,#283237a8,#131719d9 62%);
@@ -835,21 +837,17 @@ html.light #lucraApp{--card-title-color:#17212b}
   -webkit-backdrop-filter:blur(16px) saturate(145%);
   backdrop-filter:blur(16px) saturate(145%);
  }
- #lucraApp :is(.card:not(.dashboard-profit),.order-entry){background:var(--card-glint),var(--card-glass)}
+ #lucraApp :is(.card,.order-entry){
+  background:var(--card-accent,none),var(--card-glint),var(--card-glass);
+ }
  #lucraApp .order-entry :is(.order-toggle,.order-details){background:transparent}
- html:not(.light) #overview .dashboard-profit{
-  background:var(--card-glint),radial-gradient(ellipse 43% 155% at 100% 0%,#67e88c 0%,#174e2b 32%,transparent 85%),#090d0bed;
- }
- html.light #overview .dashboard-profit{
-  background:var(--card-glint),linear-gradient(130deg,#e8f5edca,#ffffffc7 75%);
- }
 }
 @media(prefers-reduced-transparency:reduce){
  #lucraApp :is(.card,.order-entry){
   -webkit-backdrop-filter:none;
   backdrop-filter:none;
  }
- #lucraApp :is(.card:not(.dashboard-profit),.order-entry){background:var(--lucra-surface)}
+ #lucraApp :is(.card,.order-entry){background:var(--card-accent,none),var(--lucra-surface)}
 }
 </style>
 </head>
