@@ -806,20 +806,24 @@ html.light #lucraApp{--card-title-color:#17212b}
 #overview #topProducts{scrollbar-gutter:stable;max-height:clamp(240px,50vh,420px)}
 </style>
 <style id="lucra-glass-cards">
-@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  #lucraApp{
-  --card-glass:linear-gradient(150deg,#262d31b8,#101315d6 76%);
+  --card-glass:linear-gradient(145deg,#283237a8,#131719d9 62%);
+  --card-glint:radial-gradient(ellipse 90% 2.25rem at 18% 0%,#d8f4ff26,transparent 78%);
+  --card-reflection:inset 0 1px 1px #f1fbff59,inset 1px 0 1px #c5e2ef25,inset -1px -1px 2px #c5e2ef1a;
   --card-glass-edge:#a8b8bf38;
-  --card-glass-highlight:#ffffff10;
+
   background:
    radial-gradient(ellipse 56rem 34rem at 100% 10rem,#11231d 0%,transparent 68%),
    radial-gradient(ellipse 48rem 38rem at 0% 38rem,#151d26 0%,transparent 70%),
    #090b0d;
  }
  html.light #lucraApp{
-  --card-glass:linear-gradient(150deg,#ffffffd9,#f3f7f8b8 76%);
+  --card-glass:linear-gradient(145deg,#ffffffe0,#eff5f6bd 75%);
+  --card-glint:radial-gradient(ellipse 90% 2.25rem at 18% 0%,#fff,transparent 78%);
+  --card-reflection:inset 0 1px 1px #fff,inset 1px 0 2px #fff,inset -1px -1px 2px #6d87942b;
   --card-glass-edge:#4f677330;
-  --card-glass-highlight:#ffffffc9;
+
   background:
    radial-gradient(ellipse 56rem 34rem at 100% 10rem,#dfeee6 0%,transparent 68%),
    radial-gradient(ellipse 48rem 38rem at 0% 38rem,#e0e8f1 0%,transparent 70%),
@@ -827,18 +831,25 @@ html.light #lucraApp{--card-title-color:#17212b}
  }
  #lucraApp :is(.card,.order-entry){
   border-color:var(--card-glass-edge);
-  box-shadow:inset 0 1px 0 var(--card-glass-highlight),0 5px 16px #00000019;
-  -webkit-backdrop-filter:blur(12px) saturate(125%);
-  backdrop-filter:blur(12px) saturate(125%);
+  box-shadow:var(--card-reflection),0 6px 18px #00000026;
+  -webkit-backdrop-filter:blur(16px) saturate(145%);
+  backdrop-filter:blur(16px) saturate(145%);
  }
- #lucraApp :is(.card:not(.dashboard-profit),.order-entry){background:var(--card-glass)}
+ #lucraApp :is(.card:not(.dashboard-profit),.order-entry){background:var(--card-glint),var(--card-glass)}
  #lucraApp .order-entry :is(.order-toggle,.order-details){background:transparent}
  html:not(.light) #overview .dashboard-profit{
-  background:radial-gradient(ellipse 43% 155% at 100% 0%,#67e88c 0%,#174e2b 32%,transparent 85%),#090d0bed;
+  background:var(--card-glint),radial-gradient(ellipse 43% 155% at 100% 0%,#67e88c 0%,#174e2b 32%,transparent 85%),#090d0bed;
  }
  html.light #overview .dashboard-profit{
-  background:linear-gradient(130deg,#e8f5edca,#ffffffc7 75%);
+  background:var(--card-glint),linear-gradient(130deg,#e8f5edca,#ffffffc7 75%);
  }
+}
+@media(prefers-reduced-transparency:reduce){
+ #lucraApp :is(.card,.order-entry){
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+ }
+ #lucraApp :is(.card:not(.dashboard-profit),.order-entry){background:var(--lucra-surface)}
 }
 </style>
 </head>
