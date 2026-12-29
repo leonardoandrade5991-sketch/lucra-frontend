@@ -468,7 +468,7 @@ html.light #finance .finance-overview-metrics .caption{color:#53606b}
 html.light #overview{--dashboard-accent:var(--lucra-green-ink);--dashboard-muted:#53606b;--dashboard-track:#e1e7e3}
 #overview .goal-progress{background:var(--dashboard-accent)}
 #overview .goal-track{background:var(--dashboard-track)}
-#overview .goal-percent,#overview .goal-daily-value,#overview .goal-head button,#overview .dashboard-profit .number.is-positive{color:var(--dashboard-accent)}
+#overview .goal-percent,#overview .goal-daily-value,#overview .goal-head button{color:var(--dashboard-accent)}
 #overview .goal-head button{border-color:var(--dashboard-track)}
 #overview .kpi .hint,#overview .goal-label,#overview .goal-bottom,#overview .goal-days{color:var(--dashboard-muted)}
 html.light #overview #dashboardPending{color:#b91c26}
@@ -631,7 +631,9 @@ html.light .app .performance-chart-fill:not(.negative){background:linear-gradien
 #overview .dashboard-kpis .number{font-size:clamp(22px,6vw,33px);margin-block:7px 3px;white-space:normal;overflow-wrap:anywhere}
 #overview .goal-track{height:10px}
 #overview .goal-progress{background:linear-gradient(90deg,#1eb44a,var(--dashboard-accent))}
-html:not(.light) #overview .dashboard-profit{background:linear-gradient(130deg,#14241c,#111315 75%)}
+html:not(.light) #overview .dashboard-profit{
+ background:radial-gradient(ellipse 43% 155% at 100% 0%,#67e88c 0%,#174e2b 32%,transparent 85%),#090d0b;
+}
 html.light #overview .dashboard-profit{background:linear-gradient(130deg,#e8f5ed,#fff 75%)}
 #overview .dashboard-state-row strong,#overview #topProducts .qty{font-weight:800}
 #overview .dashboard-state-row>span{font-weight:650}
@@ -790,27 +792,13 @@ html.light #lucraApp{--card-title-color:#17212b}
 #overview{--dashboard-card-gap:12px;--dashboard-value-size:clamp(22px,6.6vw,36px)}
 #overview .dashboard-kpis{grid-template-columns:minmax(0,1fr);gap:var(--dashboard-card-gap);margin-top:var(--dashboard-card-gap)}
 #overview .dashboard-ranking{margin-top:var(--dashboard-card-gap)}
-#overview{--card-title-color:#53db83}
-html.light #overview{--card-title-color:var(--lucra-green-ink)}
-#overview :is(.goal-head h2,.dashboard-ranking h2,.dashboard-kpis .caption){
- justify-content:center;text-align:center;
-}
-#overview .goal-head{
- display:grid;grid-template-columns:90px minmax(0,1fr) 90px;align-items:center;
-}
-#overview .goal-head h2{grid-column:2}
-#overview .goal-head button{grid-column:3;justify-self:end}
-@media(max-width:440px){
- #overview .goal-head{grid-template-columns:minmax(0,1fr);gap:6px}
- #overview .goal-head h2,#overview .goal-head button{grid-column:1}
-}
 #overview .goal-card .kpi .number,#overview .dashboard-kpis .number{
  font-size:var(--dashboard-value-size);line-height:1.15;margin:7px 0 0;
 }
 #overview .dashboard-counts{
  display:grid;
  grid-template-columns:repeat(2,minmax(0,1fr));
- text-align:center;
+ text-align:left;
 }
 #overview .dashboard-counts>div{display:grid;grid-template-rows:subgrid;grid-row:span 2;padding-inline:6px}
 #overview .dashboard-counts>div+div{border-inline-start:1px solid var(--lucra-line)}
