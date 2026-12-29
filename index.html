@@ -850,6 +850,17 @@ html.light #lucraApp{--card-title-color:#17212b}
  #lucraApp :is(.card,.order-entry){background:var(--card-accent,none),var(--lucra-surface)}
 }
 </style>
+<style id="lucra-compact-goal">
+#overview #goalEditBtn{
+ display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:9px;background:transparent;
+}
+#overview #goalEditBtn:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#overview #goalEditBtn:disabled{opacity:.45}
+#overview .goal-card .goal-main{align-items:center}
+#overview .goal-card :is(.goal-label,.goal-amount,.goal-daily)[hidden]{display:none}
+#overview .goal-card .goal-track{height:6px}
+#overview .goal-card .goal-bottom{border-top:1px solid var(--lucra-line);padding-top:8px}
+</style>
 </head>
 <body>
 <div id="authScreen" class="auth-screen"><div class="auth-box">
@@ -880,7 +891,7 @@ html.light #lucraApp{--card-title-color:#17212b}
 </header>
 <div class="top"><div class="page-heading"><div><p class="muted" id="description">Consulte os pedidos da sua loja.</p></div></div><div class="controls"><div id="period" class="quick-period" role="group" aria-label="Período" data-value="mes_atual"><button type="button" data-period="mes_atual" aria-pressed="true">Mês</button><button type="button" data-period="semana_atual" aria-pressed="false">Semana</button><button type="button" data-period="hoje" aria-pressed="false">Hoje</button></div></div></div>
 <section id="overview" class="hidden">
-<span id="goalHomeAnchor" hidden></span><article class="card goal-card" title="Meta do mês atual. Salva neste navegador."><div class="goal-head"><h2>Faturamento do mês</h2><button id="goalEditBtn" type="button">Editar meta</button></div><div class="kpi"><div class="number" id="revenue">—</div><div class="hint"></div></div><div class="goal-main"><div><span class="goal-label" id="goalLabel">Faltam para atingir a meta</span><span class="goal-amount" id="goalAmount">—</span></div><span class="goal-percent" id="goalPercent">—</span></div><div class="goal-track"><div class="goal-progress" id="goalProgress"></div></div><div class="goal-bottom"><span id="goalEarned">—</span></div><div class="goal-daily"><span class="goal-days" id="goalDays">Meta diária</span><strong class="goal-daily-value" id="goalRemaining">—</strong></div><div class="goal-edit hidden" id="goalEditor"><label class="field">Meta mensal (R$)<input id="goalInput" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Ex.: 10000"></label><button id="goalSave" type="button">Salvar meta</button></div> </article>
+<span id="goalHomeAnchor" hidden></span><article class="card goal-card" title="Meta do mês atual. Salva neste navegador."><div class="goal-head"><h2>Faturamento do mês</h2><button id="goalEditBtn" type="button" aria-label="Editar meta" title="Editar meta" aria-controls="goalEditor"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg></button></div><div class="kpi"><div class="number" id="revenue">—</div><div class="hint"></div></div><div class="goal-main"><div><span class="goal-label" id="goalLabel">Faltam para atingir a meta</span><span class="goal-amount" id="goalAmount">—</span></div><span class="goal-percent" id="goalPercent">—</span></div><div class="goal-track"><div class="goal-progress" id="goalProgress"></div></div><div class="goal-bottom"><span id="goalEarned">—</span></div><div class="goal-daily" id="goalDaily" hidden><span class="goal-days" id="goalDays">Meta diária</span><strong class="goal-daily-value" id="goalRemaining">—</strong></div><div class="goal-edit hidden" id="goalEditor"><label class="field">Meta mensal (R$)<input id="goalInput" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Ex.: 10000"></label><button id="goalSave" type="button">Salvar meta</button></div> </article>
 <div class="dashboard-kpis">
  <article class="card kpi dashboard-profit"><div class="caption">Lucro estimado</div><div class="number" id="profit">—</div><div class="hint"></div></article>
  <article class="card kpi dashboard-counts">
@@ -2855,8 +2866,11 @@ function renderGoalCard(goal,earned,calendar=goalCalendar()){
     const remainingCents=valid&&hasEarned?Math.max(0,Math.round(goal*100)-Math.round(earned*100)):null;
     const achieved=remainingCents===0;
     const percent=valid&&hasEarned?earned/goal*100:null;
-    el('goalLabel').textContent=achieved?'Parabéns!':'Faltam para atingir a meta';
-    el('goalAmount').textContent=remainingCents===null?(hasEarned?'Defina sua meta':'—'):achieved?'Meta alcançada!':money(remainingCents/100);
+    el('goalLabel').textContent=achieved?'Meta atingida':'Faltam para atingir a meta';
+    el('goalLabel').hidden=remainingCents===null;
+    el('goalAmount').hidden=achieved;
+    el('goalDaily').hidden=achieved||remainingCents===null;
+    el('goalAmount').textContent=remainingCents===null?(hasEarned?'Defina sua meta':'—'):money(remainingCents/100);
     el('goalPercent').textContent=percent===null?'—':percent.toFixed(1).replace('.',',')+'%';
     el('goalProgress').style.width=Math.min(100,Math.max(0,percent||0))+'%';
     el('goalEarned').textContent=hasEarned?money(earned)+(valid?' de '+money(goal):' faturado'):'Aguardando dados';
@@ -3425,7 +3439,7 @@ html.light .cost-warning {
         const earned = raw == null || raw === '' ? null : Number(raw);
         const goal=readGoal();
         renderGoalCard(goal, earned, calendar);
-        el('goalEarned').textContent=goal?'Meta do mês: '+money(goal):'Defina a meta do mês';
+        el('goalEarned').textContent=goal?'Meta: '+money(goal):'Defina a meta do mês';
         el('goalEditBtn').disabled = !currentMonth;
         if (!currentMonth) el('goalEditor').classList.add('hidden');
     }
