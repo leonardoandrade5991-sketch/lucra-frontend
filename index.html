@@ -185,11 +185,6 @@ html.light #topProducts .rank-position[data-rank="3"]{color:#a35c31}
   border:0;
 }
 #overview > .metrics > .kpi .number{margin:6px 0 0}
-#overview > .dashboard-sync-status{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:0 0 8px;font-size:12px;line-height:1.45;color:var(--card-title-color)}
-#overview > .dashboard-sync-status > span:last-child{margin-inline-start:auto;text-align:right}
-#overview > .dashboard-sync-status ~ .goal-card{margin-top:0}
-html.light #overview > .dashboard-sync-status{color:#65727d}
-.main:has(#overview:not(.hidden)) > .top{margin-bottom:10px}
 /* LUCRA - Navegação flutuante e indicadores mobile */
 @media (max-width:650px){
   #overview > .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -787,9 +782,22 @@ html.light #lucraApp{--card-title-color:#17212b}
 </style>
 <style id="lucra-dashboard-card-layout">
 #lucraApp :is(.card h2,.card h3,.card.kpi .caption){text-transform:uppercase}
-#overview{--dashboard-card-gap:12px;--dashboard-value-size:clamp(22px,6.6vw,36px)}
+#lucraApp{--dashboard-card-gap:12px}
+#overview{--dashboard-value-size:clamp(22px,6.6vw,36px)}
 #overview .dashboard-kpis{grid-template-columns:minmax(0,1fr);gap:var(--dashboard-card-gap);margin-top:var(--dashboard-card-gap)}
 #overview .dashboard-ranking{margin-top:var(--dashboard-card-gap)}
+#lucraApp .lucra-app-header > .dashboard-sync-status{
+ grid-column:1 / -1;grid-row:2;display:flex;justify-content:center;align-items:baseline;
+ flex-wrap:wrap;gap:2px 6px;margin:0;font-size:12px;line-height:1.35;color:var(--card-title-color);
+ text-align:center;
+}
+#lucraApp .dashboard-sync-status > span:first-child::after{content:" ·"}
+#lucraApp .main:has(#overview.hidden) .dashboard-sync-status{display:none}
+#lucraApp .main:has(#overview:not(.hidden)) > .lucra-app-header{
+ row-gap:3px;margin-bottom:var(--dashboard-card-gap);
+}
+#lucraApp .main:has(#overview:not(.hidden)) > .top{display:none}
+#overview > .goal-card{margin-top:0}
 #overview .goal-card .kpi .number,#overview .dashboard-kpis .number{
  font-size:var(--dashboard-value-size);line-height:1.15;margin:7px 0 0;
 }
@@ -3392,7 +3400,7 @@ html.light .cost-warning {
     const statusSync = document.createElement('span');
     status.append(statusMonth,statusSync);
 
-    overview.prepend(status);
+    el('heading').closest('.lucra-app-header').append(status);
 
     const refresh = document.createElement('button');
     refresh.type = 'button';
