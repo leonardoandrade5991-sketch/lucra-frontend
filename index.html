@@ -905,6 +905,7 @@ html.light #lucraApp{--card-title-color:#17212b}
  <div id="topProducts" tabindex="0" role="region" aria-label="Produtos mais vendidos"></div>
 </article>
 <article class="card dashboard-ranking"><h2>Top 5 estados por pedidos</h2><div id="dashboardStates"></div></article>
+<article class="card dashboard-ranking"><h2>Top 5 cidades por pedidos</h2><div id="dashboardCities"></div></article>
 <div hidden><span id="ticket"></span><div class="columns"><article class="card"><h2>Evolução de faturamento</h2><div class="sub">Visualização ilustrativa • dados fictícios</div><svg class="chart" viewBox="0 0 600 220" role="img" aria-label="Gráfico ilustrativo de faturamento"><line class="gridline" x1="30" y1="40" x2="580" y2="40"/><line class="gridline" x1="30" y1="100" x2="580" y2="100"/><line class="gridline" x1="30" y1="160" x2="580" y2="160"/><path class="chartfill" d="M30 173 L130 150 L230 165 L330 90 L430 118 L580 44 L580 190 L30 190Z"/><path class="chartline" d="M30 173 L130 150 L230 165 L330 90 L430 118 L580 44"/><text class="axis" x="30" y="212">Início</text><text class="axis" x="535" y="212">Hoje</text></svg></article><article class="card"><h2>Pedidos por período</h2><div class="sub">Gráfico ilustrativo • dados fictícios</div><div class="barwrap" id="bars"></div></article></div>
 <div class="columns"><article class="card"><h2>Resumo financeiro</h2><div class="sub">Simulação com os custos informados</div><div id="financialSummary"></div></article></div>
 </div>
@@ -3914,11 +3915,17 @@ html.light .cost-warning {
         const pending=dashboard?.pedidos_pendentes??0;
         el('dashboardPending').hidden=!pending;
         el('dashboardPending').textContent=pending+(pending===1?' pedido com lucro pendente':' pedidos com lucro pendente')+' · Ver pedidos →';
-        const states=dashboard?.estados_mais_compraram;
-        el('dashboardStates').innerHTML=states?.length?states.map(({estado,pedidos})=>
-         '<div class="dashboard-state-row"><span>'+escapeHTML(estado)+'</span><strong>'+pedidos.toLocaleString('pt-BR')+
-         ' · '+regionPercent.format(pedidos/dashboard.pedidos_pagos)+'</strong></div>').join(''):
-         '<p class="note">'+(states?'Nenhum estado identificado no período.':'Aguardando dados do mês.')+'</p>';
+        for (const [id, ranking, emptyLabel] of [
+            ['dashboardStates', dashboard?.estados_mais_compraram, 'Nenhum estado identificado no período.'],
+            ['dashboardCities', dashboard?.cidades_mais_compraram, 'Nenhuma cidade identificada no período.'],
+        ]) {
+            el(id).innerHTML=ranking?.length?ranking.map(({cidade,estado,pedidos})=>{
+                const nome=cidade?cidade+' · '+estado:estado;
+                const share=dashboard.pedidos_pagos?' · '+regionPercent.format(pedidos/dashboard.pedidos_pagos):'';
+                return '<div class="dashboard-state-row"><span>'+escapeHTML(nome)+'</span><strong>'+
+                    pedidos.toLocaleString('pt-BR')+share+'</strong></div>';
+            }).join(''):'<p class="note">'+(ranking?emptyLabel:'Aguardando dados do mês.')+'</p>';
+        }
         renderRealGoal();
         renderRanking();
     }
@@ -4003,7 +4010,7 @@ html.light .cost-warning {
                 dashboard = saved.payload;
                 dashboardStatus = dashboardUpdateLabel(saved.updatedAt);
                 renderDashboard();
-                if(!force&&Array.isArray(saved.payload.estados_mais_compraram)&&goalCalendar(new Date(saved.updatedAt)).dateKey===goalCalendar().dateKey)return;
+                if(!force&&Array.isArray(saved.payload.estados_mais_compraram)&&Array.isArray(saved.payload.cidades_mais_compraram)&&goalCalendar(new Date(saved.updatedAt)).dateKey===goalCalendar().dateKey)return;
             }
 
             const response = await fetchSyncData(
