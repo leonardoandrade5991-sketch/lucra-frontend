@@ -791,11 +791,14 @@ html.light #lucraApp{--card-title-color:#17212b}
  flex-wrap:wrap;gap:2px 6px;margin:0;font-size:12px;line-height:1.35;color:var(--card-title-color);
  text-align:center;
 }
-#lucraApp .dashboard-sync-status > span:first-child::after{content:" ·"}
 #lucraApp .main:has(#overview.hidden) .dashboard-sync-status{display:none}
 #lucraApp .main:has(#overview:not(.hidden)) > .lucra-app-header{
- row-gap:3px;margin-bottom:var(--dashboard-card-gap);
+ row-gap:0;margin-bottom:var(--dashboard-card-gap);
 }
+#lucraApp .main:has(#overview:not(.hidden)) .lucra-app-header #heading{
+ font-size:clamp(21px,8.2vw,38px);line-height:1.06;
+}
+#lucraApp .lucra-app-header > .dashboard-sync-status{margin-top:-3px}
 #lucraApp .main:has(#overview:not(.hidden)) > .top{display:none}
 #overview > .goal-card{margin-top:0}
 #overview .goal-card .kpi .number,#overview .dashboard-kpis .number{
@@ -3396,9 +3399,6 @@ html.light .cost-warning {
     const status = document.createElement('p');
     status.className = 'note dashboard-sync-status';
     status.setAttribute('role', 'status');
-    const statusMonth = document.createElement('span');
-    const statusSync = document.createElement('span');
-    status.append(statusMonth,statusSync);
 
     el('heading').closest('.lucra-app-header').append(status);
 
@@ -3894,11 +3894,7 @@ html.light .cost-warning {
     };
 
     function renderDashboard() {
-        const monthKey=goalCalendar().monthKey;
-        const month=new Intl.DateTimeFormat('pt-BR',{month:'short',timeZone:'UTC'})
-            .format(new Date(monthKey+'-01T00:00:00Z')).replace('.', '');
-        statusMonth.textContent=month.charAt(0).toUpperCase()+month.slice(1)+'/'+monthKey.slice(2,4);
-        statusSync.textContent = dashboardStatus+
+        status.textContent = dashboardStatus+
             (dashboard&&dashboardStatusDetail.startsWith('Falha')?' · Atualização falhou. Dados salvos.':'');
         status.title = dashboardStatusDetail;
         el('settingsStore').textContent=dashboard?.loja?'Nuvemshop · Loja conectada':'Nuvemshop';
