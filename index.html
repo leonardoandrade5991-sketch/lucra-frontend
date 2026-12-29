@@ -3870,6 +3870,16 @@ html.light .cost-warning {
         `;
     }
 
+    const dashboardStateCodes={
+        Acre:'AC', Alagoas:'AL', Amapá:'AP', Amazonas:'AM', Bahia:'BA', Ceará:'CE',
+        'Distrito Federal':'DF', 'Espírito Santo':'ES', Goiás:'GO', Maranhão:'MA',
+        'Mato Grosso':'MT', 'Mato Grosso do Sul':'MS', 'Minas Gerais':'MG',
+        Pará:'PA', Paraíba:'PB', Paraná:'PR', Pernambuco:'PE', Piauí:'PI',
+        'Rio de Janeiro':'RJ', 'Rio Grande do Norte':'RN', 'Rio Grande do Sul':'RS',
+        Rondônia:'RO', Roraima:'RR', 'Santa Catarina':'SC', 'São Paulo':'SP',
+        Sergipe:'SE', Tocantins:'TO'
+    };
+
     function renderDashboard() {
         status.textContent = performanceBarLabel('month',goalCalendar().monthKey)+' · '+dashboardStatus+
             (dashboard&&dashboardStatusDetail.startsWith('Falha')?' · Atualização falhou. Dados salvos.':'');
@@ -3920,7 +3930,8 @@ html.light .cost-warning {
             ['dashboardCities', dashboard?.cidades_mais_compraram, 'Nenhuma cidade identificada no período.'],
         ]) {
             el(id).innerHTML=ranking?.length?ranking.map(({cidade,estado,pedidos})=>{
-                const nome=cidade?cidade+' · '+estado:estado;
+                const uf=Object.hasOwn(dashboardStateCodes,estado)?dashboardStateCodes[estado]:estado;
+                const nome=cidade?cidade+' · '+uf:uf;
                 const share=dashboard.pedidos_pagos?' · '+regionPercent.format(pedidos/dashboard.pedidos_pagos):'';
                 return '<div class="dashboard-state-row"><span>'+escapeHTML(nome)+'</span><strong>'+
                     pedidos.toLocaleString('pt-BR')+share+'</strong></div>';
