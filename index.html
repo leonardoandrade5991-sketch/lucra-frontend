@@ -788,60 +788,6 @@ html.light #lucraApp{--card-title-color:#17212b}
 <style>
 .lucra-app-header #heading{text-transform:uppercase}
 </style>
-
-<style id="lucra-retractable-menu">
-#lucraApp{
- --rail-width:56px;
- --rail-inset:max(8px,env(safe-area-inset-left,0px));
- padding-inline-start:calc(var(--rail-width) + var(--rail-inset));
-}
-.app #lucraSidebar{
- inset-inline-start:var(--rail-inset);
- width:var(--rail-width);
- padding:8px 5px;
- opacity:1;
- visibility:visible;
- transform:none;
- transition:width .2s cubic-bezier(.2,.75,.25,1);
-}
-.menu-open .app #lucraSidebar{
- width:min(calc(100vw - 2 * var(--rail-inset)),284px);
- transform:none;
-}
-#lucraSidebar .sidebar-head{
- padding:0 0 7px;
- margin:0 0 7px;
- min-height:0;
- gap:0;
-}
-#lucraSidebar .sidebar-head::after{inset-inline:4px}
-.app #lucraSidebar #mobileMenuBtn{
- flex:none;
- width:44px;
- height:44px;
- margin:0;
-}
-#mobileMenuBtn[aria-expanded="true"] svg{transform:rotate(180deg)}
-#lucraSidebar .nav{scrollbar-width:none;overflow-x:hidden;padding:0}
-#lucraSidebar .nav .nav-root{flex-shrink:0;min-height:44px}
-body:not(.menu-open) #lucraSidebar .logo,
-body:not(.menu-open) #lucraSidebar .nav-root>span{display:none}
-body:not(.menu-open) #lucraSidebar .nav-root{justify-content:center;padding:0}
-.menu-open #lucraSidebar .sidebar-head{padding-inline-start:8px}
-.menu-open #lucraSidebar .nav-root>span{white-space:nowrap}
-.app .main{min-width:0}
-.lucra-app-header::before{content:"";grid-column:1;grid-row:1}
-.lucra-app-header #heading{grid-column:2;grid-row:1}
-.lucra-app-header .lucra-header-actions{grid-column:3;grid-row:1}
-@media(max-width:480px){
- .app .main{padding-inline:10px}
- .app .lucra-app-header{grid-template-columns:28px minmax(0,1fr) 28px;gap:4px}
- .lucra-app-header .lucra-header-actions{justify-self:center}
-}
-@media(prefers-reduced-motion:reduce){
- .app #lucraSidebar{transition:none}
-}
-</style>
 </head>
 <body>
 <div id="authScreen" class="auth-screen"><div class="auth-box">
@@ -863,9 +809,10 @@ body:not(.menu-open) #lucraSidebar .nav-root{justify-content:center;padding:0}
   <feComponentTransfer in="logo-luminance" result="logo-mask"><feFuncA type="linear" slope="10"/></feComponentTransfer>
   <feComposite in="SourceGraphic" in2="logo-mask" operator="in"/>
  </filter>
-</defs></svg><button id="menuBackdrop" class="drawer-backdrop" type="button" tabindex="-1" aria-label="Fechar menu" aria-hidden="true"></button><aside class="sidebar" id="lucraSidebar"><div class="sidebar-head"><div class="logo"><span class="lucra-brand-mark"><img src="./lucra-logo-v1.png" alt="Lucra." width="2172" height="724"></span></div><button type="button" class="drawer-close" id="mobileMenuBtn" aria-controls="desktopNav" aria-expanded="false" aria-label="Expandir menu"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div><nav class="nav" id="desktopNav" aria-label="Menu principal"><button type="button" data-page="overview" class="nav-root" aria-label="Dashboard" title="Dashboard"><svg class="nav-icon" aria-hidden="true"><use href="#ico-home"/></svg><span>Dashboard</span></button><button type="button" data-page="finance" class="nav-root" aria-label="Desempenho" title="Desempenho"><svg class="nav-icon" aria-hidden="true"><use href="#ico-trend"/></svg><span>Desempenho</span></button><button type="button" data-page="orders" class="nav-root active" aria-current="page" aria-label="Pedidos" title="Pedidos"><svg class="nav-icon" aria-hidden="true"><use href="#ico-orders"/></svg><span>Pedidos</span></button><button type="button" data-page="clients" class="nav-root" aria-label="Clientes" title="Clientes"><svg class="nav-icon" aria-hidden="true"><use href="#ico-people"/></svg><span>Clientes</span></button><button type="button" data-page="products" class="nav-root" aria-label="Produtos" title="Produtos"><svg class="nav-icon" aria-hidden="true"><use href="#ico-products"/></svg><span>Produtos</span></button><button type="button" data-page="regions" class="nav-root" aria-label="Regiões" title="Regiões"><svg class="nav-icon" aria-hidden="true"><use href="#ico-pin"/></svg><span>Regiões</span></button><button type="button" data-page="payments" class="nav-root" aria-label="Pagamentos" title="Pagamentos"><svg class="nav-icon" aria-hidden="true"><use href="#ico-card"/></svg><span>Pagamentos</span></button><button type="button" data-page="expenses" class="nav-root" aria-label="Despesas" title="Despesas"><svg class="nav-icon" aria-hidden="true"><use href="#ico-wallet"/></svg><span>Despesas</span></button><button type="button" data-page="closing" class="nav-root" aria-label="Fechamento mensal" title="Fechamento mensal"><svg class="nav-icon" aria-hidden="true"><use href="#ico-calendar"/></svg><span>Fechamento mensal</span></button><button type="button" data-page="settings" class="nav-root" aria-label="Configurações" title="Configurações"><svg class="nav-icon" aria-hidden="true"><use href="#ico-settings"/></svg><span>Configurações</span></button></nav></aside>
+</defs></svg><button id="menuBackdrop" class="drawer-backdrop" type="button" tabindex="-1" aria-label="Fechar menu" aria-hidden="true"></button><aside class="sidebar" id="lucraSidebar"><div class="sidebar-head"><div class="logo"><span class="lucra-brand-mark"><img src="./lucra-logo-v1.png" alt="Lucra." width="2172" height="724"></span></div><button type="button" class="drawer-close" id="drawerClose" aria-label="Fechar menu"><svg class="nav-icon" aria-hidden="true"><use href="#ico-close"/></svg></button></div><nav class="nav" id="desktopNav" aria-label="Menu principal"><button type="button" data-page="overview" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-home"/></svg><span>Dashboard</span></button><button type="button" data-page="finance" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-trend"/></svg><span>Desempenho</span></button><button type="button" data-page="orders" class="nav-root active" aria-current="page"><svg class="nav-icon" aria-hidden="true"><use href="#ico-orders"/></svg><span>Pedidos</span></button><button type="button" data-page="clients" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-people"/></svg><span>Clientes</span></button><button type="button" data-page="products" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-products"/></svg><span>Produtos</span></button><button type="button" data-page="regions" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-pin"/></svg><span>Regiões</span></button><button type="button" data-page="payments" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-card"/></svg><span>Pagamentos</span></button><button type="button" data-page="expenses" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-wallet"/></svg><span>Despesas</span></button><button type="button" data-page="closing" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-calendar"/></svg><span>Fechamento mensal</span></button><button type="button" data-page="settings" class="nav-root"><svg class="nav-icon" aria-hidden="true"><use href="#ico-settings"/></svg><span>Configurações</span></button></nav></aside>
 <main class="main">
 <header class="lucra-app-header">
+ <button type="button" class="header-menu" id="mobileMenuBtn" aria-controls="lucraSidebar" aria-expanded="false" aria-label="Abrir menu"><svg class="nav-icon" aria-hidden="true"><use href="#ico-menu"/></svg></button>
  <h1 id="heading" tabindex="-1">Pedidos</h1>
  <div class="lucra-header-actions"><button type="button" id="refreshOrders" class="page-refresh" aria-label="Atualizar pedidos" title="Atualizar pedidos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button><button type="button" id="refreshClients" class="page-refresh hidden" aria-label="Atualizar clientes" title="Atualizar clientes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button><button type="button" id="refreshRegions" class="page-refresh hidden" aria-label="Atualizar regiões" title="Atualizar regiões"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button><button type="button" id="refreshPayments" class="page-refresh hidden" aria-label="Atualizar pagamentos" title="Atualizar pagamentos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button><button type="button" id="catalogRefresh" class="page-refresh hidden" aria-label="Atualizar produtos" title="Atualizar produtos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button><button type="button" id="refreshFinance" class="page-refresh hidden" aria-label="Atualizar desempenho" title="Atualizar desempenho"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button><button type="button" id="settingsSync" class="page-refresh hidden" aria-label="Sincronizar resumo da loja" title="Sincronizar resumo da loja"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button><button type="button" id="closingRefresh" class="page-refresh hidden" aria-label="Atualizar fechamento mensal" title="Atualizar fechamento mensal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button><button type="button" id="refreshExpenses" class="page-refresh hidden" aria-label="Atualizar despesas salvas" title="Atualizar despesas salvas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></svg></button></div>
 </header>
@@ -1163,17 +1110,18 @@ const titles={payments:['Pagamentos','Acompanhe recebimentos e taxas por forma d
 function syncDrawerState(){
     const open=document.body.classList.contains('menu-open');
     const sidebar=document.getElementById('lucraSidebar'),menu=document.getElementById('mobileMenuBtn');
+    sidebar.inert=!open;
     if(open){sidebar.setAttribute('role','dialog');sidebar.setAttribute('aria-modal','true');sidebar.setAttribute('aria-label','Menu do LUCRA')}
     else{sidebar.removeAttribute('role');sidebar.removeAttribute('aria-modal');sidebar.removeAttribute('aria-label')}
     document.querySelector('.main').inert=open;
     menu.setAttribute('aria-expanded',String(open));
-    menu.setAttribute('aria-label',open?'Recolher menu':'Expandir menu');
+    menu.setAttribute('aria-label',open?'Fechar menu':'Abrir menu');
     menu.classList.toggle('active',open);
 }
 function openLucraMenu(){
     if(!document.body.classList.contains('auth-ready'))return;
     document.body.classList.add('menu-open');syncDrawerState();
-    document.getElementById('mobileMenuBtn').focus({preventScroll:true});
+    document.getElementById('drawerClose').focus({preventScroll:true});
 }
 function closeLucraMenu(restoreFocus=true){
     const wasOpen=document.body.classList.contains('menu-open');
@@ -1182,6 +1130,7 @@ function closeLucraMenu(restoreFocus=true){
 }
 document.getElementById('mobileMenuBtn').addEventListener('click',()=>document.body.classList.contains('menu-open')?closeLucraMenu():openLucraMenu());
 document.getElementById('menuBackdrop').addEventListener('click',()=>closeLucraMenu());
+document.getElementById('drawerClose').addEventListener('click',()=>closeLucraMenu());
 syncDrawerState();
 document.addEventListener('keydown',event=>{
     if(!document.body.classList.contains('menu-open'))return;
