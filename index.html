@@ -413,12 +413,12 @@ html.light #finance .finance-overview-metrics .caption{color:#53606b}
 #finance .finance-compact-panel,#finance .finance-coverage{grid-column:1/-1}
 #finance .finance-coverage{margin:0}
 #finance .finance-coverage:empty{display:none}
-#finance .finance-compact-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 0}
-#finance .finance-compact-row+.finance-compact-row{border-top:1px solid #7775}
-#finance .finance-compact-row>div+div{padding-inline-start:12px;border-inline-start:1px solid #7775}
-#finance .finance-compact-row>div:first-child{padding-inline-end:12px}
-#finance .finance-compact-row:first-child{padding-top:0}
-#finance .finance-compact-row:last-child{padding-bottom:0}
+:is(#finance,#orders) .finance-compact-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 0}
+:is(#finance,#orders) .finance-compact-row+.finance-compact-row{border-top:1px solid #7775}
+:is(#finance,#orders) .finance-compact-row>div+div{padding-inline-start:12px;border-inline-start:1px solid #7775}
+:is(#finance,#orders) .finance-compact-row>div:first-child{padding-inline-end:12px}
+:is(#finance,#orders) .finance-compact-row:first-child{padding-top:0}
+:is(#finance,#orders) .finance-compact-row:last-child{padding-bottom:0}
 .performance-chart{margin-top:14px}
 .weekday-bars{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:12px}
 .weekday-row{display:grid;grid-template-columns:65px minmax(0,1fr) 39px;align-items:center;gap:9px;font-size:13px}
@@ -557,6 +557,8 @@ html.light #orders .order-values>div+div{border-color:#dce3e7}
 #orders .order-breakdown .order-total>span{font-size:15px}
 #orders .order-breakdown [data-received]{font-size:16px;color:inherit;font-variant-numeric:tabular-nums}
 #ordersPendingNotice:not(.hidden)+#ordersPanel{margin-top:10px}
+#orders .orders-free-shipping,#orders .orders-free-shipping+#ordersPendingNotice.hidden+#ordersPanel{margin-top:12px}
+#orders .orders-free-shipping .finance-compact-row>div{display:grid;grid-row:span 2;grid-template-rows:subgrid}
 .order-breakdown{margin-top:16px}
 .order-breakdown h3,.order-items h3{margin:0 0 6px;font-size:1rem}
 .order-items{padding:12px 0;border-bottom:1px solid #363d41}
@@ -963,6 +965,14 @@ html.light #lucraApp .performance-presets button[aria-pressed="true"]{border-col
 <label class="field orders-sort">Ordenar por<select id="ordersSort"><option value="recent">Mais recentes</option><option value="old">Mais antigos</option><option value="highest">Maior lucro</option><option value="lowest">Menor lucro</option></select></label>
 </div><p class="note" id="orderSync" role="status"></p>
 <div id="ordersMetrics"><div class="order-metrics"><div class="order-stat"><span>Ticket médio</span><strong id="ordTicket">—</strong></div><div class="order-stat"><span>Itens por pedido</span><strong id="ordItems">—</strong></div><div class="order-stat"><span>Frete médio</span><strong id="ordShipping">—</strong></div><div class="order-stat"><span>Lucro médio</span><strong id="ordProfit">—</strong></div></div><p class="note" id="ordersNote">Aguardando a sincronização dos pedidos com datas e detalhes.</p><ul class="note hidden" id="ordersPending"></ul></div></div>
+<section class="card kpi orders-free-shipping" aria-labelledby="freeShippingTitle">
+ <h2 id="freeShippingTitle">Frete grátis</h2>
+ <div class="finance-compact-row">
+  <div><div class="caption">Pedidos com frete grátis</div><strong class="number" id="freeShippingCount">—</strong></div>
+  <div><div class="caption">Custo de frete informado</div><strong class="number" id="freeShippingCost">—</strong></div>
+ </div>
+ <p class="note" id="freeShippingNote"></p>
+</section>
 <p id="ordersPendingNotice" class="hidden"><span id="ordersPendingCount"></span> · <button type="button" id="pendingOrdersToggle" aria-pressed="false">Ver pedidos →</button></p><div class="card" id="ordersPanel"><div class="order-header-top"><div><h2>Lista de pedidos</h2></div><span class="muted" style="font-size:12px">Aguardando conexão</span></div><label class="field order-search-label">Buscar pedido ou cliente<input id="ordersSearch" placeholder="Número do pedido ou nome do cliente" autocomplete="off"></label><div id="ordersList" class="orders-list"></div></div><div id="salesAnalytics" class="card hidden"><div class="card-head"><h2 id="salesAnalyticsTitle"></h2><select class="select" id="salesSort" aria-label="Ordenar ranking"><option value="pedidos">Mais pedidos</option><option value="receita">Maior faturamento</option><option value="menos">Menos pedidos</option><option value="lucro">Maior lucro estimado</option></select></div><div id="salesAnalyticsBody" aria-live="polite"></div></div>
 </section>
 <section id="finance" class="hidden">
@@ -995,14 +1005,6 @@ html.light #lucraApp .performance-presets button[aria-pressed="true"]{border-col
   <div class="finance-compact-row"><div><div class="caption">Itens vendidos</div><div class="number" id="finUnits">—</div></div><div><div class="caption">Itens por pedido</div><div class="number" id="finUnitsPerOrder">—</div></div></div>
  </div>
 </div>
-<section class="card performance-chart" data-finance-panel="result" aria-labelledby="freeShippingTitle">
- <h2 id="freeShippingTitle">Frete grátis</h2>
- <div class="finance-compact-row">
-  <div><div class="caption">Pedidos com frete grátis</div><strong id="freeShippingCount">—</strong></div>
-  <div><div class="caption">Custo de frete informado</div><strong id="freeShippingCost">—</strong></div>
- </div>
- <p class="note" id="freeShippingNote"></p>
-</section>
 <section class="card performance-chart" data-finance-panel="result" data-performance-chart="month" aria-labelledby="performanceChartTitle-month">
  <h2 id="performanceChartTitle-month">Este mês</h2>
 
@@ -1676,6 +1678,11 @@ function formatOrderDate(value){
  return value&&Number.isFinite(date.getTime())?orderDate.format(date):'—';
 }
 function renderOrders(){
+ const shipping=realOrdersSummary?.frete_gratis;
+ document.getElementById('freeShippingCount').textContent=Number.isFinite(shipping?.pedidos)?shipping.pedidos.toLocaleString('pt-BR'):'—';
+ document.getElementById('freeShippingCost').textContent=shipping?.custo_total==null?'—':money(shipping.custo_total);
+ document.getElementById('freeShippingNote').textContent=shipping?.pedidos>shipping?.custos_informados
+  ? shipping.custos_informados+' de '+shipping.pedidos+' pedidos com custo informado pela Nuvemshop.' : '';
  const search=document.getElementById('ordersSearch').value.trim().toLocaleLowerCase('pt-BR');
  const paidOrders=realOrders.filter(order=>order.status_pedido!=='cancelled'&&['paid','partially_refunded'].includes(order.status_pagamento));
  const sort=document.getElementById('ordersSort').value;
@@ -2286,7 +2293,7 @@ function financeSnapshotKey(user,month){
 function saveFinanceSnapshot(key,summary){
  try{
   const {faturamento,frete_total,lucro_estimado,pedidos_calculados,pedidos_pendentes,frete_estimado_por_checkout,quantidade_pedidos}=summary;
-  const snapshot={frete_gratis:summary.frete_gratis,profitRevenue:summary.profitRevenue,salesItems:summary.salesItems,loja:summary.loja,faturamento,frete_total,lucro_estimado,pedidos_calculados,pedidos_pendentes,frete_estimado_por_checkout,quantidade_pedidos,updatedAt:Date.now()};
+  const snapshot={profitRevenue:summary.profitRevenue,salesItems:summary.salesItems,loja:summary.loja,faturamento,frete_total,lucro_estimado,pedidos_calculados,pedidos_pendentes,frete_estimado_por_checkout,quantidade_pedidos,updatedAt:Date.now()};
   localStorage.setItem(key,JSON.stringify(snapshot));
  }catch{}
 }
@@ -2323,7 +2330,7 @@ async function loadFinanceMonth(force=false){
    financeSummary=saved;
    setPageUpdate('finance',saved.updatedAt);
    financeStatus='Atualizando…';
-   if(!force&&saved.salesItems&&saved.frete_gratis&&Object.hasOwn(saved,"profitRevenue")&&goalCalendar(new Date(saved.updatedAt)).dateKey===goalCalendar().dateKey){
+   if(!force&&saved.salesItems&&Object.hasOwn(saved,"profitRevenue")&&goalCalendar(new Date(saved.updatedAt)).dateKey===goalCalendar().dateKey){
     financeStatus='';
     return;
    }
@@ -2767,11 +2774,6 @@ function renderFinanceTotals(){
  metric('finMargin',margin);
  metric('finProfitPerOrder',result!==null&&calculated>0?money(result/calculated):'—');
  metric('finUnits',countFormat(items?.units));
- const shipping=financeSummary?.frete_gratis;
- metric('freeShippingCount',countFormat(shipping?.pedidos));
- metric('freeShippingCost',shipping?.custo_total==null?'—':money(shipping.custo_total));
- metric('freeShippingNote',shipping?.pedidos>shipping?.custos_informados
-  ? shipping.custos_informados+' de '+shipping.pedidos+' pedidos com custo informado pela Nuvemshop.' : '');
  metric('finUnitsPerOrder',countFormat(count>0&&Number.isFinite(items?.units)?items.units/count:null));
 
 }
