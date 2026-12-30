@@ -909,6 +909,10 @@ html.light #lucraApp .performance-presets button[aria-pressed="true"]{border-col
 </style>
 <style>
 #finance .finance-comparison{font-size:12px;line-height:1.35;margin:5px 0 0}
+#lucraApp #finance .finance-comparison.trend-up{color:#31eb5c}
+#lucraApp #finance .finance-comparison.trend-down{color:#ff727a}
+html.light #lucraApp #finance .finance-comparison.trend-up{color:#12653a}
+html.light #lucraApp #finance .finance-comparison.trend-down{color:#b42336}
 #finance .finance-compact-row>div{display:grid;grid-template-rows:subgrid;grid-row:span 3}
 </style>
 </head>
@@ -1002,11 +1006,11 @@ html.light #lucraApp .performance-presets button[aria-pressed="true"]{border-col
 </dialog><p class="note" id="financeStatus" role="status"></p>
 <div class="metrics finance-metrics finance-overview-metrics" data-finance-panel="result">
  <article class="card kpi"><div class="caption">Faturamento</div><div class="number" id="finRevenue">—</div><p class="note finance-comparison" id="finRevenueComparison"></p></article>
- <article class="card kpi"><div class="caption">Lucro estimado</div><div class="number" id="profitDetail">—</div></article>
+ <article class="card kpi"><div class="caption">Lucro estimado</div><div class="number" id="profitDetail">—</div><p class="note finance-comparison" id="profitDetailComparison"></p></article>
  <div class="card finance-compact-panel">
   <div class="finance-compact-row"><div><div class="caption">Pedidos pagos</div><div class="number" id="finPaidOrders">—</div><p class="note finance-comparison" id="finPaidOrdersComparison"></p></div><div><div class="caption">Ticket médio</div><div class="number" id="finTicket">—</div><p class="note finance-comparison" id="finTicketComparison"></p></div></div>
-  <div class="finance-compact-row"><div><div class="caption">Margem estimada</div><div class="number" id="finMargin">—</div><p class="note finance-comparison" id="finMarginComparison"></p></div><div><div class="caption">Lucro por pedido</div><div class="number" id="finProfitPerOrder">—</div></div></div>
-  <div class="finance-compact-row"><div><div class="caption">Itens vendidos</div><div class="number" id="finUnits">—</div></div><div><div class="caption">Itens por pedido</div><div class="number" id="finUnitsPerOrder">—</div></div></div>
+  <div class="finance-compact-row"><div><div class="caption">Margem estimada</div><div class="number" id="finMargin">—</div><p class="note finance-comparison" id="finMarginComparison"></p></div><div><div class="caption">Lucro por pedido</div><div class="number" id="finProfitPerOrder">—</div><p class="note finance-comparison" id="finProfitPerOrderComparison"></p></div></div>
+  <div class="finance-compact-row"><div><div class="caption">Itens vendidos</div><div class="number" id="finUnits">—</div><p class="note finance-comparison" id="finUnitsComparison"></p></div><div><div class="caption">Itens por pedido</div><div class="number" id="finUnitsPerOrder">—</div><p class="note finance-comparison" id="finUnitsPerOrderComparison"></p></div></div>
  </div>
 </div>
 <section class="card performance-chart" data-finance-panel="result" data-performance-chart="month" aria-labelledby="performanceChartTitle-month">
@@ -2332,7 +2336,7 @@ async function loadFinanceMonth(force=false){
    const snapshot=JSON.parse(localStorage.getItem(key));
    if(Number.isFinite(snapshot?.updatedAt)&&Number.isFinite(snapshot?.faturamento))saved=snapshot;
   }catch{}
-  const comparisonKey=key+':comparison';
+  const comparisonKey=key+':comparison:v2';
   const [previousStart,previousEnd]=previousFinanceRange(period,start,end);
   const comparisonOrders=()=>loadPerformanceOrders(data.session,previousStart,previousEnd).catch(()=>null);
   if(saved){
@@ -2438,7 +2442,12 @@ async function loadFinanceComparison(previousOrders,period,end,updatedAt,request
   const calculated=orders.filter(order=>Number.isFinite(order.lucro_pedido));
   const totals=financeRangeTotals(orders,calculated.length);
   const profit=calculated.reduce((sum,order)=>sum+Math.round(order.lucro_pedido*100),0)/100;
+  const {units}=financeSalesItems(orders);
   financeComparison={
+   profit:calculated.length?profit:null,
+   profitPerOrder:calculated.length?profit/calculated.length:null,
+   units,
+   unitsPerOrder:orders.length?units/orders.length:null,
    revenue:totals.faturamento,
    count:orders.length,
    ticket:orders.length?totals.faturamento/orders.length:null,
@@ -2456,7 +2465,7 @@ async function loadFinanceComparison(previousOrders,period,end,updatedAt,request
 const comparisonNumber=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
 function financeComparisonLabel(current,previous,points=false){
  if(!Number.isFinite(current)||!Number.isFinite(previous)||(!points&&previous===0))return 'Sem base de comparação';
- const delta=points?(current-previous)*100:(current-previous)/previous*100;
+ const delta=points?(current-previous)*100:(current-previous)/Math.abs(previous)*100;
  const rounded=Math.round(Math.abs(delta)*10)/10;
  if(rounded===0)return 'Sem variação';
  return (delta>0?'↑ ':'↓ ')+comparisonNumber.format(rounded)+(points?' p.p.':'%')+' vs. período anterior';
@@ -2850,9 +2859,17 @@ function renderFinanceTotals(){
   ['finPaidOrders',count,comparison?.count,false],
   ['finTicket',currentTicket,comparison?.ticket,false],
   ['finMargin',currentMargin,comparison?.margin,true],
+  ['profitDetail',result,comparison?.profit,false],
+  ['finProfitPerOrder',result!==null&&calculated>0?result/calculated:null,comparison?.profitPerOrder,false],
+  ['finUnits',items?.units,comparison?.units,false],
+  ['finUnitsPerOrder',count>0&&Number.isFinite(items?.units)?items.units/count:null,comparison?.unitsPerOrder,false],
  ]){
-  metric(id+'Comparison',!financeSummary?'':!comparison?'Carregando comparação…':comparison.unavailable
-   ?'Comparação indisponível':financeComparisonLabel(current,previous,points));
+  const label=!financeSummary?'':!comparison?'Carregando comparação…':comparison.unavailable
+   ?'Comparação indisponível':financeComparisonLabel(current,previous,points);
+  const row=document.getElementById(id+'Comparison');
+  row.textContent=label;
+  row.classList.toggle('trend-up',label.startsWith('↑'));
+  row.classList.toggle('trend-down',label.startsWith('↓'));
  }
 
  metric('finProfitPerOrder',result!==null&&calculated>0?money(result/calculated):'—');
