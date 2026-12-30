@@ -907,6 +907,10 @@ html.light #lucraApp .performance-presets button[aria-pressed="true"]{border-col
  background:#31eb5c;color:#07170c;border-color:#31eb5c;font-weight:700;
 }
 </style>
+<style>
+#finance .finance-comparison{font-size:12px;line-height:1.35;margin:5px 0 0}
+#finance .finance-compact-row>div{display:grid;grid-template-rows:subgrid;grid-row:span 3}
+</style>
 </head>
 <body>
 <div id="authScreen" class="auth-screen"><div class="auth-box">
@@ -997,11 +1001,11 @@ html.light #lucraApp .performance-presets button[aria-pressed="true"]{border-col
  </form>
 </dialog><p class="note" id="financeStatus" role="status"></p>
 <div class="metrics finance-metrics finance-overview-metrics" data-finance-panel="result">
- <article class="card kpi"><div class="caption">Faturamento</div><div class="number" id="finRevenue">—</div></article>
+ <article class="card kpi"><div class="caption">Faturamento</div><div class="number" id="finRevenue">—</div><p class="note finance-comparison" id="finRevenueComparison"></p></article>
  <article class="card kpi"><div class="caption">Lucro estimado</div><div class="number" id="profitDetail">—</div></article>
  <div class="card finance-compact-panel">
-  <div class="finance-compact-row"><div><div class="caption">Pedidos pagos</div><div class="number" id="finPaidOrders">—</div></div><div><div class="caption">Ticket médio</div><div class="number" id="finTicket">—</div></div></div>
-  <div class="finance-compact-row"><div><div class="caption">Margem estimada</div><div class="number" id="finMargin">—</div></div><div><div class="caption">Lucro por pedido</div><div class="number" id="finProfitPerOrder">—</div></div></div>
+  <div class="finance-compact-row"><div><div class="caption">Pedidos pagos</div><div class="number" id="finPaidOrders">—</div><p class="note finance-comparison" id="finPaidOrdersComparison"></p></div><div><div class="caption">Ticket médio</div><div class="number" id="finTicket">—</div><p class="note finance-comparison" id="finTicketComparison"></p></div></div>
+  <div class="finance-compact-row"><div><div class="caption">Margem estimada</div><div class="number" id="finMargin">—</div><p class="note finance-comparison" id="finMarginComparison"></p></div><div><div class="caption">Lucro por pedido</div><div class="number" id="finProfitPerOrder">—</div></div></div>
   <div class="finance-compact-row"><div><div class="caption">Itens vendidos</div><div class="number" id="finUnits">—</div></div><div><div class="caption">Itens por pedido</div><div class="number" id="finUnitsPerOrder">—</div></div></div>
  </div>
 </div>
@@ -2277,6 +2281,7 @@ const financeMonth=document.getElementById('financeMonth');
 financeMonth.max=orderMonth.options[0].value;
 financeMonth.value=financeMonth.max;
 let financeSummary=null;
+let financeComparison=null;
 const closingMonth=document.getElementById('closingMonth');
 closingMonth.max=financeMonth.max;
 closingMonth.value=financeMonth.value;
@@ -2307,6 +2312,7 @@ async function loadFinanceMonth(force=false){
  const valid=start&&end&&start<=end&&end<=today;
  const rangeKey=period==='month'?start.slice(0,7):period+':'+start+':'+end;
  financeSummary=null;
+ financeComparison=null;
  setPageUpdate('finance',0);
  financeStatus=valid?'Consultando os pedidos do período...':'Selecione um intervalo válido até hoje.';
  renderFinanceTotals();
@@ -2332,6 +2338,7 @@ async function loadFinanceMonth(force=false){
    financeStatus='Atualizando…';
    if(!force&&saved.salesItems&&Object.hasOwn(saved,"profitRevenue")&&goalCalendar(new Date(saved.updatedAt)).dateKey===goalCalendar().dateKey){
     financeStatus='';
+    void loadFinanceComparison(data.session,period,start,end,saved.updatedAt,request);
     return;
    }
    renderFinanceTotals();
@@ -2352,7 +2359,9 @@ async function loadFinanceMonth(force=false){
   const totals=financeRangeTotals(result.pedidos,result.pedidos_calculados);
   financeSummary={...result,...totals,salesItems:financeSalesItems(result.pedidos)};
   saveFinanceSnapshot(key,financeSummary);
-  setPageUpdate('finance',Date.now());
+  const updatedAt=Date.now();
+  setPageUpdate('finance',updatedAt);
+  void loadFinanceComparison(data.session,period,start,end,updatedAt,request);
   financeStatus=financeSummary.quantidade_pedidos===0?'Nenhum pedido pago no período.':financeSummary.pedidos_pendentes?coverageLabel(financeSummary):'';
  }catch(error){
   if(request!==financeRequest)return;
@@ -2390,6 +2399,57 @@ function financeRangeTotals(orders,calculatedCount){
   quantidade_pedidos:orders.length,
   profitRevenue:hasBase?sumCents(calculated)/100:null
  };
+}
+function previousFinanceRange(period,start,end){
+ const iso=date=>date.toISOString().slice(0,10);
+ const first=new Date(start+'T00:00:00Z');
+ const last=new Date(end+'T00:00:00Z');
+ if(period==='month'){
+  const year=first.getUTCFullYear();
+  const month=first.getUTCMonth();
+  const day=Math.min(last.getUTCDate(),new Date(Date.UTC(year,month,0)).getUTCDate());
+  return [iso(new Date(Date.UTC(year,month-1,1))),iso(new Date(Date.UTC(year,month-1,day)))];
+ }
+ const span=period==='week'?7*86400000:last-first+86400000;
+ return [iso(new Date(first.getTime()-span)),iso(new Date(last.getTime()-span))];
+}
+const comparisonClock=new Intl.DateTimeFormat('en-GB',{
+ timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
+});
+async function loadFinanceComparison(session,period,start,end,updatedAt,request){
+ const [from,to]=previousFinanceRange(period,start,end);
+ try{
+  const payload=await loadPerformanceOrders(session,from,to);
+  if(request!==financeRequest)return;
+  const cutoff=period==='today'?comparisonClock.format(updatedAt):null;
+  const orders=cutoff?payload.pedidos.filter(order=>{
+   const time=new Date(order.data);
+   return Number.isFinite(time.getTime())&&comparisonClock.format(time)<=cutoff;
+  }):payload.pedidos;
+  const calculated=orders.filter(order=>Number.isFinite(order.lucro_pedido));
+  const totals=financeRangeTotals(orders,calculated.length);
+  const profit=calculated.reduce((sum,order)=>sum+Math.round(order.lucro_pedido*100),0)/100;
+  financeComparison={
+   revenue:totals.faturamento,
+   count:orders.length,
+   ticket:orders.length?totals.faturamento/orders.length:null,
+   margin:totals.profitRevenue>0?profit/totals.profitRevenue:null
+  };
+  renderFinanceTotals();
+ }catch{
+  if(request===financeRequest){
+   financeComparison={unavailable:true};
+   renderFinanceTotals();
+  }
+ }
+}
+const comparisonNumber=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
+function financeComparisonLabel(current,previous,points=false){
+ if(!Number.isFinite(current)||!Number.isFinite(previous)||(!points&&previous===0))return 'Sem base de comparação';
+ const delta=points?(current-previous)*100:(current-previous)/previous*100;
+ const rounded=Math.round(Math.abs(delta)*10)/10;
+ if(rounded===0)return 'Sem variação';
+ return (delta>0?'↑ ':'↓ ')+comparisonNumber.format(rounded)+(points?' p.p.':'%')+' vs. período anterior';
 }
 function financeSalesItems(orders){
  let units=0;
@@ -2772,6 +2832,19 @@ function renderFinanceTotals(){
  const profitRevenue=financeSummary?.profitRevenue;
  const margin=result!==null&&profitRevenue>0?regionPercent.format(result/profitRevenue):'—';
  metric('finMargin',margin);
+ const comparison=financeComparison;
+ const currentMargin=result!==null&&profitRevenue>0?result/profitRevenue:null;
+ const currentTicket=count>0&&revenue!==null?revenue/count:null;
+ for(const [id,current,previous,points] of [
+  ['finRevenue',revenue,comparison?.revenue,false],
+  ['finPaidOrders',count,comparison?.count,false],
+  ['finTicket',currentTicket,comparison?.ticket,false],
+  ['finMargin',currentMargin,comparison?.margin,true],
+ ]){
+  metric(id+'Comparison',!financeSummary||!comparison?'':comparison.unavailable
+   ?'Comparação indisponível':financeComparisonLabel(current,previous,points));
+ }
+
  metric('finProfitPerOrder',result!==null&&calculated>0?money(result/calculated):'—');
  metric('finUnits',countFormat(items?.units));
  metric('finUnitsPerOrder',countFormat(count>0&&Number.isFinite(items?.units)?items.units/count:null));
@@ -4290,6 +4363,7 @@ html.light .cost-warning {
                 document.getElementById('closingRefresh').setAttribute('aria-busy','false');
                 renderClosing();
                 financeSummary = null;
+                financeComparison = null;
                 fixedPerformanceRequest++;
                 weekdayRequest++;
                 renderWeekdayChart(null,'');
