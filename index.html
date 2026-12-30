@@ -908,6 +908,7 @@ html.light #lucraApp .performance-presets button[aria-pressed="true"]{border-col
 }
 </style>
 <style>
+#finance #financeComparisonContext{margin:0 0 10px;font-size:12px;color:var(--card-title-color)}
 #finance .finance-comparison{font-size:12px;line-height:1.35;margin:5px 0 0}
 #lucraApp #finance .finance-comparison.trend-up{color:#31eb5c}
 #lucraApp #finance .finance-comparison.trend-down{color:#ff727a}
@@ -1003,7 +1004,9 @@ html.light #lucraApp #finance .finance-comparison.trend-down{color:#b42336}
    <button class="action performance-date-apply" type="submit">Aplicar</button>
   </div>
  </form>
-</dialog><p class="note" id="financeStatus" role="status"></p>
+</dialog>
+<p class="note" id="financeComparisonContext">Comparação com o mesmo trecho do mês passado</p>
+<p class="note" id="financeStatus" role="status"></p>
 <div class="metrics finance-metrics finance-overview-metrics" data-finance-panel="result">
  <article class="card kpi"><div class="caption">Faturamento</div><div class="number" id="finRevenue">—</div><p class="note finance-comparison" id="finRevenueComparison"></p></article>
  <article class="card kpi"><div class="caption">Lucro estimado</div><div class="number" id="profitDetail">—</div><p class="note finance-comparison" id="profitDetailComparison"></p></article>
@@ -2284,6 +2287,8 @@ renderOrders();
 const financeMonth=document.getElementById('financeMonth');
 financeMonth.max=orderMonth.options[0].value;
 financeMonth.value=financeMonth.max;
+let performancePeriod='month';
+let performanceRange=null;
 let financeSummary=null;
 let financeComparison=null;
 const closingMonth=document.getElementById('closingMonth');
@@ -2468,7 +2473,7 @@ function financeComparisonLabel(current,previous){
  const delta=(current-previous)/Math.abs(previous)*100;
  const rounded=Math.round(Math.abs(delta)*10)/10;
  if(rounded===0)return 'Sem variação';
- return (delta>0?'↑ ':'↓ ')+comparisonNumber.format(rounded)+'%'+' vs. período anterior';
+ return (delta>0?'↑ ':'↓ ')+comparisonNumber.format(rounded)+'%';
 }
 function financeSalesItems(orders){
  let units=0;
@@ -2847,6 +2852,12 @@ function renderFinanceTotals(){
  metric('profitDetail',format(result));
 
  metric('financeStatus',financeStatus);
+ metric('financeComparisonContext',{
+  today:'Comparação com ontem até o mesmo horário',
+  week:'Comparação com os mesmos dias da semana passada',
+  month:'Comparação com o mesmo trecho do mês passado',
+  custom:'Comparação com o intervalo anterior de mesma duração',
+ }[performancePeriod]);
  const calculated=financeSummary?.pedidos_calculados;
  const profitRevenue=financeSummary?.profitRevenue;
  const margin=result!==null&&profitRevenue>0?regionPercent.format(result/profitRevenue):'—';
@@ -2992,8 +3003,6 @@ closingMonth.addEventListener('change',()=>{
 });
 document.getElementById('closingRefresh').addEventListener('click',()=>loadClosing(true));
 document.getElementById('refreshExpenses').addEventListener('click',()=>renderFinance());
-let performancePeriod='month';
-let performanceRange=null;
 const performancePresets=document.querySelectorAll('[data-performance-period]');
 const performanceDates=document.getElementById('performanceDates');
 const performanceStart=document.getElementById('performanceStart');
