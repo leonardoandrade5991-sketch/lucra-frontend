@@ -1025,7 +1025,13 @@ html.light #lucraApp #finance .finance-comparison.trend-down{color:#b42336}
  </div>
 </div>
 <section class="card performance-chart" data-finance-panel="result" data-performance-chart="month" aria-labelledby="performanceChartTitle-month">
- <h2 id="performanceChartTitle-month">Este mês</h2>
+ <h2 id="performanceChartTitle-month">Evolução</h2>
+ <div class="performance-chart-options" role="group" aria-label="Agrupamento do gráfico">
+  <button type="button" class="action" data-chart-unit="day" aria-pressed="false">Dias</button>
+  <button type="button" class="action" data-chart-unit="week" aria-pressed="false">Semanas</button>
+  <button type="button" class="action" data-chart-unit="month" aria-pressed="true">Meses</button>
+ </div>
+ <p class="note" id="performanceEvolutionRange"></p>
 
  <div class="performance-chart-options" role="group" aria-label="Indicador do gráfico">
   <button type="button" class="action" data-chart-metric="revenue" aria-pressed="true">Faturamento</button>
@@ -1037,21 +1043,6 @@ html.light #lucraApp #finance .finance-comparison.trend-down{color:#b42336}
  <div class="performance-chart-plot" id="performanceChartPlot-month" hidden>
   <div class="performance-chart-axis" id="performanceChartAxis-month" aria-hidden="true"></div>
   <div class="performance-chart-bars" id="performanceChartBars-month"></div>
- </div>
-</section>
-<section class="card performance-chart" data-finance-panel="result" data-performance-chart="year" aria-labelledby="performanceChartTitle-year">
- <h2 id="performanceChartTitle-year">Este ano</h2>
-
- <div class="performance-chart-options" role="group" aria-label="Indicador do gráfico">
-  <button type="button" class="action" data-chart-metric="revenue" aria-pressed="true">Faturamento</button>
-  <button type="button" class="action" data-chart-metric="profit" aria-pressed="false">Lucro estimado</button>
-  <button type="button" class="action" data-chart-metric="orders" aria-pressed="false">Pedidos pagos</button>
- </div>
- <p class="note" id="performanceChartBest-year"></p>
- <p id="performanceChartValue-year" aria-live="polite"></p>
- <div class="performance-chart-plot" id="performanceChartPlot-year" hidden>
-  <div class="performance-chart-axis" id="performanceChartAxis-year" aria-hidden="true"></div>
-  <div class="performance-chart-bars" id="performanceChartBars-year"></div>
  </div>
 </section>
 <section class="card performance-chart weekday-chart" aria-labelledby="weekdayTitle" data-finance-panel="result">
@@ -1412,7 +1403,7 @@ function navigate(page, remember=true){
     if(page==='regions')loadRegions();
     if(page==='payments')loadPayments();
     if(page==='products')loadProductPage();
-    if(page==='finance'){loadFinanceMonth();loadFixedPerformanceCharts();loadWeekdayChart()}
+    if(page==='finance'){loadFinanceMonth();loadEvolutionChart();loadWeekdayChart()}
     if(page==='expenses')renderFinance();
     if(page==='closing')loadClosing();
 }
@@ -2671,76 +2662,96 @@ function loadPerformanceOrders(session,start,end){
  return request;
 }
 let fixedPerformanceRequest=0;
-async function loadFixedPerformanceCharts(force=false){
+let evolutionUnit=null;
+function evolutionWeekStart(day){
+ const date=new Date(day+'T00:00:00Z');
+ date.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7);
+ return date.toISOString().slice(0,10);
+}
+function evolutionRange(period,today,custom,unitOverride){
+ const end=period==='custom'?custom[1]:today;
+ const date=new Date(end+'T00:00:00Z');
+ let start=period==='custom'?custom[0]:null;
+ const span=start?(date-Date.parse(start))/86400000+1:0;
+ const unit=unitOverride??({today:'day',week:'week',month:'month'}[period]??(span<=31?'day':span<=112?'week':'month'));
+ let label;
+ if(period==='custom'){
+  const format=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeZone:'UTC'});
+  label=format.format(new Date(start+'T00:00:00Z'))+' a '+format.format(date);
+ }else if(unit==='month'){
+  start=end.slice(0,4)+'-01-01';label='Ano atual · '+end.slice(0,4);
+ }else{
+  const first=unit==='week'?new Date(evolutionWeekStart(end)+'T00:00:00Z'):new Date(date);
+  first.setUTCDate(first.getUTCDate()-(unit==='week'?49:6));
+  start=first.toISOString().slice(0,10);
+  label=unit==='week'?'Últimas 8 semanas':'Últimos 7 dias';
+ }
+ return {start,end,unit,label};
+}
+async function loadEvolutionChart(force=false){
  if(!lucraAuth)return;
  const request=++fixedPerformanceRequest;
- const [monthStart,today]=selectedOrdersRange('month');
- const year=today.slice(0,4);
- const {data}=await lucraAuth.auth.getSession();
- const session=data?.session;
- if(request!==fixedPerformanceRequest||!session?.access_token)return;
- const key='lucra:performance-fixed:v1:'+session.user.id+':'+year;
- let saved;
- try{saved=JSON.parse(localStorage.getItem(key));}catch{}
- const snapshots={};
- for(const state of fixedPerformanceCharts){
-  const isYear=state.key==='year';
-  state.element.querySelector('h2').textContent=isYear?'Este ano · '+year:
-   'Este mês · '+performanceBarLabel('month',monthStart.slice(0,7));
-  const snapshot=saved?.snapshots?.[state.key]??{day:saved?.day,chart:saved?.[state.key]};
-  if(snapshot.chart&&(isYear||snapshot.day?.slice(0,7)===today.slice(0,7))){
-   snapshots[state.key]=snapshot;
-  }
-  state.chart=snapshots[state.key]?.chart??null;
-  renderPerformanceChart(state);
+ const [,today]=selectedOrdersRange('today');
+ const {start,end,unit,label}=evolutionRange(performancePeriod,today,performanceRange,evolutionUnit);
+ const [state]=fixedPerformanceCharts;
+ const signature=[start,end,unit].join(':');
+ if(state.signature!==signature){
+  state.signature=signature;state.chart=null;state.selected=null;state.zoom=1;
  }
- await Promise.all(fixedPerformanceCharts.map(async state=>{
-  if(!force&&snapshots[state.key]?.day===today)return;
-  const start=state.key==='year'?year+'-01-01':monthStart;
-  const status=state.element.querySelector('[id^="performanceChartBest-"]');
-  if(!state.chart)status.textContent='Carregando gráfico…';
-  try{
-   const {pedidos}=await loadPerformanceOrders(session,start,today);
-   if(request!==fixedPerformanceRequest)return;
-   state.chart=buildPerformanceChart(pedidos,start,today,state.key);
-   snapshots[state.key]={day:today,chart:state.chart};
-   try{localStorage.setItem(key,JSON.stringify({snapshots}));}catch{}
+ document.getElementById('performanceEvolutionRange').textContent=label;
+ for(const button of state.element.querySelectorAll('[data-chart-unit]')){
+  button.setAttribute('aria-pressed',String(button.dataset.chartUnit===unit));
+ }
+ const status=state.element.querySelector('[id^="performanceChartBest-"]');
+ renderPerformanceChart(state);
+ if(!state.chart)status.textContent='Carregando gráfico…';
+ try{
+  const {data}=await lucraAuth.auth.getSession();
+  if(request!==fixedPerformanceRequest)return;
+  const session=data?.session;
+  if(!session?.access_token)throw Error('Sessão indisponível');
+  const key='lucra:evolution:v1:'+session.user.id+':'+unit;
+  const saved=readSavedData(key);
+  if(saved?.signature===signature&&saved.chart){
+   state.chart=saved.chart;
    renderPerformanceChart(state);
-  }catch{
-   if(request===fixedPerformanceRequest&&!state.chart){
-    status.textContent='Não foi possível carregar. Use Atualizar para tentar novamente.';
-   }
+   if(!force&&saved.day===today)return;
   }
- }));
+  const {pedidos}=await loadPerformanceOrders(session,start,end);
+  if(request!==fixedPerformanceRequest)return;
+  state.chart=buildPerformanceChart(pedidos,start,end,unit);
+  saveData(key,{signature,day:today,chart:state.chart});
+  renderPerformanceChart(state);
+ }catch{
+  if(request===fixedPerformanceRequest){
+   status.textContent=state.chart?'Dados salvos · Falha ao atualizar.':'Não foi possível carregar. Use Atualizar para tentar novamente.';
+  }
+ }
 }
 function performanceTime(date){
  const parts=Object.fromEntries(performanceClock.formatToParts(date).map(part=>[part.type,part.value]));
  return {day:parts.year+'-'+parts.month+'-'+parts.day,hour:parts.hour};
 }
-function buildPerformanceChart(orders,start,end,period,now=new Date()){
+function buildPerformanceChart(orders,start,end,unit){
  const dayMillis=86400000;
- const span=(Date.parse(end)-Date.parse(start))/dayMillis;
- const unit=period==='today'?'hour':period==='year'||span>62?'month':'day';
  const buckets=new Map();
  const add=key=>buckets.set(key,{key,revenue:0,profit:null,orders:0,calculated:0});
- if(unit==='hour'){
-  const time=performanceTime(now);
-  for(let hour=0;hour<=Number(time.hour);hour++)add(String(hour).padStart(2,'0'));
- }else if(unit==='month'){
+ if(unit==='month'){
   const month=new Date(start.slice(0,7)+'-01T00:00:00Z');
   while(month.toISOString().slice(0,10)<=end){
    add(month.toISOString().slice(0,7));
    month.setUTCMonth(month.getUTCMonth()+1);
   }
  }else{
-  for(let day=Date.parse(start);day<=Date.parse(end);day+=dayMillis)add(new Date(day).toISOString().slice(0,10));
+  const first=unit==='week'?evolutionWeekStart(start):start;
+  for(let day=Date.parse(first);day<=Date.parse(end);day+=dayMillis*(unit==='week'?7:1))add(new Date(day).toISOString().slice(0,10));
  }
  for(const order of orders){
   const date=new Date(String(order.data??''));
   if(!Number.isFinite(date.getTime()))continue;
   const time=performanceTime(date);
   if(time.day<start||time.day>end)continue;
-  const key=unit==='hour'?time.hour:unit==='month'?time.day.slice(0,7):time.day;
+  const key=unit==='month'?time.day.slice(0,7):unit==='week'?evolutionWeekStart(time.day):time.day;
   const bucket=buckets.get(key);
   if(!bucket)continue;
   bucket.orders++;
@@ -2794,8 +2805,8 @@ function renderPerformanceChart(state){
   return;
  }
  const peak=comparable.reduce((highest,row)=>row[metric]>highest[metric]?row:highest);
- const label=row=>performanceBarLabel(chart.unit,row.key);
- const bestLabel={hour:'Melhor horário',day:'Melhor dia',month:'Melhor mês'}[chart.unit];
+ const label=row=>(chart.unit==='week'?'Semana de ':'')+performanceBarLabel(chart.unit,row.key);
+ const bestLabel={hour:'Melhor horário',day:'Melhor dia',week:'Melhor semana',month:'Melhor mês'}[chart.unit];
  best.textContent=bestLabel+': '+label(peak)+' · '+format(peak[metric]);
  const {min,max,ticks}=performanceScale(rows,metric);
  const range=max-min;
@@ -3017,10 +3028,12 @@ const performanceStart=document.getElementById('performanceStart');
 const performanceEnd=document.getElementById('performanceEnd');
 function applyPerformancePeriod(period){
  performancePeriod=period;
+ evolutionUnit=null;
  for(const button of performancePresets){
   button.setAttribute('aria-pressed',String(button.dataset.performancePeriod===period));
  }
  loadFinanceMonth();
+ loadEvolutionChart();
 }
 for(const button of performancePresets){
  button.addEventListener('click',()=>{
@@ -3053,9 +3066,16 @@ document.getElementById('performanceDatesForm').addEventListener('submit',event=
 });
 document.getElementById('refreshFinance').addEventListener('click',()=>{
  loadFinanceMonth(true);
- loadFixedPerformanceCharts(true);
+ loadEvolutionChart(true);
  loadWeekdayChart(true);
 });
+for(const button of document.querySelectorAll('[data-chart-unit]')){
+ button.addEventListener('click',()=>{
+  if(button.getAttribute('aria-pressed')==='true')return;
+  evolutionUnit=button.dataset.chartUnit;
+  loadEvolutionChart();
+ });
+}
 for(const state of fixedPerformanceCharts){
 const performanceBars=state.element.querySelector('.performance-chart-bars');
 let performancePinch=null;
@@ -4409,6 +4429,7 @@ html.light .cost-warning {
                 financeSummary = null;
                 financeComparison = null;
                 fixedPerformanceRequest++;
+                evolutionUnit=null;
                 weekdayRequest++;
                 renderWeekdayChart(null,'');
                 for(const state of fixedPerformanceCharts){state.chart=null;state.selected=null;state.zoom=1;renderPerformanceChart(state)}
