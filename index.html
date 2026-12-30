@@ -2463,12 +2463,12 @@ async function loadFinanceComparison(previousOrders,period,end,updatedAt,request
  }
 }
 const comparisonNumber=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
-function financeComparisonLabel(current,previous,points=false){
- if(!Number.isFinite(current)||!Number.isFinite(previous)||(!points&&previous===0))return 'Sem base de comparação';
- const delta=points?(current-previous)*100:(current-previous)/Math.abs(previous)*100;
+function financeComparisonLabel(current,previous){
+ if(!Number.isFinite(current)||!Number.isFinite(previous)||previous===0)return 'Sem base de comparação';
+ const delta=(current-previous)/Math.abs(previous)*100;
  const rounded=Math.round(Math.abs(delta)*10)/10;
  if(rounded===0)return 'Sem variação';
- return (delta>0?'↑ ':'↓ ')+comparisonNumber.format(rounded)+(points?' p.p.':'%')+' vs. período anterior';
+ return (delta>0?'↑ ':'↓ ')+comparisonNumber.format(rounded)+'%'+' vs. período anterior';
 }
 function financeSalesItems(orders){
  let units=0;
@@ -2854,18 +2854,18 @@ function renderFinanceTotals(){
  const comparison=financeComparison;
  const currentMargin=result!==null&&profitRevenue>0?result/profitRevenue:null;
  const currentTicket=count>0&&revenue!==null?revenue/count:null;
- for(const [id,current,previous,points] of [
-  ['finRevenue',revenue,comparison?.revenue,false],
-  ['finPaidOrders',count,comparison?.count,false],
-  ['finTicket',currentTicket,comparison?.ticket,false],
-  ['finMargin',currentMargin,comparison?.margin,true],
-  ['profitDetail',result,comparison?.profit,false],
-  ['finProfitPerOrder',result!==null&&calculated>0?result/calculated:null,comparison?.profitPerOrder,false],
-  ['finUnits',items?.units,comparison?.units,false],
-  ['finUnitsPerOrder',count>0&&Number.isFinite(items?.units)?items.units/count:null,comparison?.unitsPerOrder,false],
+ for(const [id,current,previous] of [
+  ['finRevenue',revenue,comparison?.revenue],
+  ['finPaidOrders',count,comparison?.count],
+  ['finTicket',currentTicket,comparison?.ticket],
+  ['finMargin',currentMargin,comparison?.margin],
+  ['profitDetail',result,comparison?.profit],
+  ['finProfitPerOrder',result!==null&&calculated>0?result/calculated:null,comparison?.profitPerOrder],
+  ['finUnits',items?.units,comparison?.units],
+  ['finUnitsPerOrder',count>0&&Number.isFinite(items?.units)?items.units/count:null,comparison?.unitsPerOrder],
  ]){
   const label=!financeSummary?'':!comparison?'Carregando comparação…':comparison.unavailable
-   ?'Comparação indisponível':financeComparisonLabel(current,previous,points);
+   ?'Comparação indisponível':financeComparisonLabel(current,previous);
   const row=document.getElementById(id+'Comparison');
   row.textContent=label;
   row.classList.toggle('trend-up',label.startsWith('↑'));
