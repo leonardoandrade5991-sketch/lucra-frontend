@@ -2295,10 +2295,10 @@ function financeSnapshotKey(user,month){
  return 'lucra:finance:v1:'+user+':'+month;
 }
 
-function saveFinanceSnapshot(key,summary){
+function saveFinanceSnapshot(key,summary,updatedAt){
  try{
   const {faturamento,frete_total,lucro_estimado,pedidos_calculados,pedidos_pendentes,frete_estimado_por_checkout,quantidade_pedidos}=summary;
-  const snapshot={profitRevenue:summary.profitRevenue,salesItems:summary.salesItems,loja:summary.loja,faturamento,frete_total,lucro_estimado,pedidos_calculados,pedidos_pendentes,frete_estimado_por_checkout,quantidade_pedidos,updatedAt:Date.now()};
+  const snapshot={profitRevenue:summary.profitRevenue,salesItems:summary.salesItems,loja:summary.loja,faturamento,frete_total,lucro_estimado,pedidos_calculados,pedidos_pendentes,frete_estimado_por_checkout,quantidade_pedidos,updatedAt};
   localStorage.setItem(key,JSON.stringify(snapshot));
  }catch{}
 }
@@ -2332,17 +2332,26 @@ async function loadFinanceMonth(force=false){
    const snapshot=JSON.parse(localStorage.getItem(key));
    if(Number.isFinite(snapshot?.updatedAt)&&Number.isFinite(snapshot?.faturamento))saved=snapshot;
   }catch{}
+  const comparisonKey=key+':comparison';
+  const [previousStart,previousEnd]=previousFinanceRange(period,start,end);
+  const comparisonOrders=()=>loadPerformanceOrders(data.session,previousStart,previousEnd).catch(()=>null);
   if(saved){
    financeSummary=saved;
    setPageUpdate('finance',saved.updatedAt);
    financeStatus='Atualizando…';
    if(!force&&saved.salesItems&&Object.hasOwn(saved,"profitRevenue")&&goalCalendar(new Date(saved.updatedAt)).dateKey===goalCalendar().dateKey){
     financeStatus='';
-    void loadFinanceComparison(data.session,period,start,end,saved.updatedAt,request);
+    const cached=readSavedData(comparisonKey);
+    if(cached?.updatedAt===saved.updatedAt&&cached.end===end&&cached.values){
+     financeComparison=cached.values;
+    }else{
+     void loadFinanceComparison(comparisonOrders(),period,end,saved.updatedAt,request,comparisonKey);
+    }
     return;
    }
    renderFinanceTotals();
   }
+  const previousOrders=comparisonOrders();
   let result;
   try{
    result=await loadPerformanceOrders(data.session,start,end);
@@ -2358,10 +2367,10 @@ async function loadFinanceMonth(force=false){
   if(request!==financeRequest)return;
   const totals=financeRangeTotals(result.pedidos,result.pedidos_calculados);
   financeSummary={...result,...totals,salesItems:financeSalesItems(result.pedidos)};
-  saveFinanceSnapshot(key,financeSummary);
   const updatedAt=Date.now();
+  saveFinanceSnapshot(key,financeSummary,updatedAt);
   setPageUpdate('finance',updatedAt);
-  void loadFinanceComparison(data.session,period,start,end,updatedAt,request);
+  void loadFinanceComparison(previousOrders,period,end,updatedAt,request,comparisonKey);
   financeStatus=financeSummary.quantidade_pedidos===0?'Nenhum pedido pago no período.':financeSummary.pedidos_pendentes?coverageLabel(financeSummary):'';
  }catch(error){
   if(request!==financeRequest)return;
@@ -2416,10 +2425,10 @@ function previousFinanceRange(period,start,end){
 const comparisonClock=new Intl.DateTimeFormat('en-GB',{
  timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
 });
-async function loadFinanceComparison(session,period,start,end,updatedAt,request){
- const [from,to]=previousFinanceRange(period,start,end);
+async function loadFinanceComparison(previousOrders,period,end,updatedAt,request,cacheKey){
  try{
-  const payload=await loadPerformanceOrders(session,from,to);
+  const payload=await previousOrders;
+  if(!payload)throw Error('Comparação indisponível');
   if(request!==financeRequest)return;
   const cutoff=period==='today'?comparisonClock.format(updatedAt):null;
   const orders=cutoff?payload.pedidos.filter(order=>{
@@ -2435,6 +2444,7 @@ async function loadFinanceComparison(session,period,start,end,updatedAt,request)
    ticket:orders.length?totals.faturamento/orders.length:null,
    margin:totals.profitRevenue>0?profit/totals.profitRevenue:null
   };
+  saveData(cacheKey,{updatedAt,end,values:financeComparison});
   renderFinanceTotals();
  }catch{
   if(request===financeRequest){
@@ -2841,7 +2851,7 @@ function renderFinanceTotals(){
   ['finTicket',currentTicket,comparison?.ticket,false],
   ['finMargin',currentMargin,comparison?.margin,true],
  ]){
-  metric(id+'Comparison',!financeSummary||!comparison?'':comparison.unavailable
+  metric(id+'Comparison',!financeSummary?'':!comparison?'Carregando comparação…':comparison.unavailable
    ?'Comparação indisponível':financeComparisonLabel(current,previous,points));
  }
 
