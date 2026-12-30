@@ -908,13 +908,21 @@ html.light #lucraApp .performance-presets button[aria-pressed="true"]{border-col
 }
 </style>
 <style>
-#finance #financeComparisonContext{margin:0 0 10px;font-size:12px;color:var(--card-title-color)}
-#finance .finance-comparison{font-size:12px;line-height:1.35;margin:5px 0 0}
+#finance #financeComparisonContext{margin:0 0 10px;font-size:12px;color:#31eb5c}
+html.light #finance #financeComparisonContext{color:#12653a}
+#finance .finance-value-row{display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-width:0}
+#finance .finance-value-row .number{min-width:0}
+#finance .finance-value-row .finance-comparison{flex:none;max-width:42%;font-size:12px;line-height:1.35;margin:0;text-align:right;overflow-wrap:anywhere}
+#finance .finance-comparison:is(.trend-up,.trend-down){max-width:none;white-space:nowrap}
+@media(max-width:420px){
+ #lucraApp #finance .finance-compact-row .finance-value-row .number{font-size:clamp(16px,5.1vw,24px)}
+ #finance .finance-compact-row .finance-comparison{font-size:11px}
+}
 #lucraApp #finance .finance-comparison.trend-up{color:#31eb5c}
 #lucraApp #finance .finance-comparison.trend-down{color:#ff727a}
 html.light #lucraApp #finance .finance-comparison.trend-up{color:#12653a}
 html.light #lucraApp #finance .finance-comparison.trend-down{color:#b42336}
-#finance .finance-compact-row>div{display:grid;grid-template-rows:subgrid;grid-row:span 3}
+#finance .finance-compact-row>div{display:grid;grid-template-rows:subgrid;grid-row:span 2}
 </style>
 </head>
 <body>
@@ -1008,12 +1016,12 @@ html.light #lucraApp #finance .finance-comparison.trend-down{color:#b42336}
 <p class="note" id="financeComparisonContext">Comparação com o mesmo trecho do mês passado</p>
 <p class="note" id="financeStatus" role="status"></p>
 <div class="metrics finance-metrics finance-overview-metrics" data-finance-panel="result">
- <article class="card kpi"><div class="caption">Faturamento</div><div class="number" id="finRevenue">—</div><p class="note finance-comparison" id="finRevenueComparison"></p></article>
- <article class="card kpi"><div class="caption">Lucro estimado</div><div class="number" id="profitDetail">—</div><p class="note finance-comparison" id="profitDetailComparison"></p></article>
+ <article class="card kpi"><div class="caption">Faturamento</div><div class="finance-value-row"><div class="number" id="finRevenue">—</div><p class="note finance-comparison" id="finRevenueComparison"></p></div></article>
+ <article class="card kpi"><div class="caption">Lucro estimado</div><div class="finance-value-row"><div class="number" id="profitDetail">—</div><p class="note finance-comparison" id="profitDetailComparison"></p></div></article>
  <div class="card finance-compact-panel">
-  <div class="finance-compact-row"><div><div class="caption">Pedidos pagos</div><div class="number" id="finPaidOrders">—</div><p class="note finance-comparison" id="finPaidOrdersComparison"></p></div><div><div class="caption">Ticket médio</div><div class="number" id="finTicket">—</div><p class="note finance-comparison" id="finTicketComparison"></p></div></div>
-  <div class="finance-compact-row"><div><div class="caption">Margem estimada</div><div class="number" id="finMargin">—</div><p class="note finance-comparison" id="finMarginComparison"></p></div><div><div class="caption">Lucro por pedido</div><div class="number" id="finProfitPerOrder">—</div><p class="note finance-comparison" id="finProfitPerOrderComparison"></p></div></div>
-  <div class="finance-compact-row"><div><div class="caption">Itens vendidos</div><div class="number" id="finUnits">—</div><p class="note finance-comparison" id="finUnitsComparison"></p></div><div><div class="caption">Itens por pedido</div><div class="number" id="finUnitsPerOrder">—</div><p class="note finance-comparison" id="finUnitsPerOrderComparison"></p></div></div>
+  <div class="finance-compact-row"><div><div class="caption">Pedidos pagos</div><div class="finance-value-row"><div class="number" id="finPaidOrders">—</div><p class="note finance-comparison" id="finPaidOrdersComparison"></p></div></div><div><div class="caption">Ticket médio</div><div class="finance-value-row"><div class="number" id="finTicket">—</div><p class="note finance-comparison" id="finTicketComparison"></p></div></div></div>
+  <div class="finance-compact-row"><div><div class="caption">Margem estimada</div><div class="finance-value-row"><div class="number" id="finMargin">—</div><p class="note finance-comparison" id="finMarginComparison"></p></div></div><div><div class="caption">Lucro por pedido</div><div class="finance-value-row"><div class="number" id="finProfitPerOrder">—</div><p class="note finance-comparison" id="finProfitPerOrderComparison"></p></div></div></div>
+  <div class="finance-compact-row"><div><div class="caption">Itens vendidos</div><div class="finance-value-row"><div class="number" id="finUnits">—</div><p class="note finance-comparison" id="finUnitsComparison"></p></div></div><div><div class="caption">Itens por pedido</div><div class="finance-value-row"><div class="number" id="finUnitsPerOrder">—</div><p class="note finance-comparison" id="finUnitsPerOrderComparison"></p></div></div></div>
  </div>
 </div>
 <section class="card performance-chart" data-finance-panel="result" data-performance-chart="month" aria-labelledby="performanceChartTitle-month">
